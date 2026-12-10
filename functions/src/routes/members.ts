@@ -1,4 +1,4 @@
-// POST /v1/members/role and POST /v1/members/remove (spec §4.3, §4.4).
+// Ops role and remove (spec §4.3, §4.4).
 import { ApiError } from '../errors.ts';
 import { decide } from '../membership.ts';
 import { applyMembership, load, loadErasee, stateOf, txReader } from '../store/library.ts';
@@ -24,7 +24,7 @@ export const remove: Handler = async ({ deps, uid, body }) => {
   const lib = id26(body, 'lib');
   const member = uidField(body, 'member');
   const db = deps.db;
-  await deps.vault.ready();
+  await deps.vault.warm();
 
   return db.runTransaction(async (tx) => {
     const r = txReader(tx);

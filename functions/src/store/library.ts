@@ -20,6 +20,7 @@ export const path = {
   invites: (l: string) => `libraries/${l}/invites`,
   invite: (l: string, i: string) => `libraries/${l}/invites/${i}`,
   devices: (l: string) => `libraries/${l}/devices`,
+  keys: (l: string) => `libraries/${l}/keys`,
   key: (l: string, g: number) => `libraries/${l}/keys/${g}`,
   creator: (u: string) => `creators/${u}`,
   creatorCode: (hash: string) => `creatorCodes/${hash}`,

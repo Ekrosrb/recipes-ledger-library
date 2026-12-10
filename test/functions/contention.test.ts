@@ -5,7 +5,7 @@ import { allowed, call, clientDb, DEV, headOf, keyDocs, L, members, pushTo, rese
 
 reseed({ a2: true });
 
-const role = (as: string, member: string, to: string) => call('/v1/members/role', { lib: L, member, role: to }, { as });
+const role = (as: string, member: string, to: string) => call('role', { lib: L, member, role: to }, { as });
 
 describe('Contention', () => {
   it('X1 role changes and client pushes at the same time, 20 rounds: both kinds land', async () => {

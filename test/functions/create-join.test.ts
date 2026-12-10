@@ -11,8 +11,8 @@ import { codeHash } from '../../functions/src/codes.ts';
 
 reseed();
 
-const create = (as: string, lib = NEW_LIB, code?: string) => call('/v1/libraries', code ? { lib, code } : { lib }, { as });
-const join = (as: string, lib = L, inv = INVITE, secret = SECRET) => call('/v1/join', { lib, invite: inv, secret }, { as });
+const create = (as: string, lib = NEW_LIB, code?: string) => call('create', code ? { lib, code } : { lib }, { as });
+const join = (as: string, lib = L, inv = INVITE, secret = SECRET) => call('join', { lib, invite: inv, secret }, { as });
 
 describe('Create', () => {
   it('C1 creator creates: head, member and key 0 exactly as written', async () => {
@@ -24,7 +24,7 @@ describe('Create', () => {
       v: 1, devices: {}, w: null, keyGen: 0, membersV: 1, meta: null, fmt: 1, minApp: 20000, createdAt: 'TS', createdBy: U.C,
     });
     eq(plain(await data(P.member(U.C, NEW_LIB))), { uid: U.C, role: 'admin', name: null, joinedAt: 'TS' });
-    eq(plain(await data(P.key(0, NEW_LIB))), { w: 'bytes65', kekVersion: 0, at: 'TS' });
+    eq(plain(await data(P.key(0, NEW_LIB))), { w: 'bytes65', kekVersion: 1, at: 'TS' });
     eq((await tree(NEW_LIB)).length, 3);
   });
 
@@ -80,7 +80,7 @@ describe('Create', () => {
     eq(await tree(NEW_LIB), []);
     ok(!(await has(`creators/${U.C}`)));
     ok(await has(`creatorCodes/${codeHash(CODE)}`));
-    const bad = await call('/v1/libraries', { lib: NEW_LIB, code: 'short' }, { as: U.C });
+    const bad = await call('create', { lib: NEW_LIB, code: 'short' }, { as: U.C });
     strictEqual(bad.status, 400);
   });
 
@@ -103,7 +103,7 @@ describe('Create', () => {
     ok(await allowed(renameSelf(admin, U.C, NEW_LIB, 3, 2)));
     ok(await allowed(setDoc(doc(admin, P.invite(INVITE, NEW_LIB)), inviteData({ createdBy: U.C, secretHash: codeHash(SECRET) }))));
 
-    const j = await call('/v1/join', { lib: NEW_LIB, invite: INVITE, secret: SECRET }, { as: U.E });
+    const j = await call('join', { lib: NEW_LIB, invite: INVITE, secret: SECRET }, { as: U.E });
     strictEqual(j.status, 200);
     const h = await headOf(NEW_LIB);
     const editor = await clientDb(U.E);
@@ -169,7 +169,7 @@ describe('Join', () => {
   });
 
   it('J6 library deleting or gone: 410', async () => {
-    let r = await call('/v1/join', { lib: NEW_LIB, invite: INVITE, secret: SECRET }, { as: U.N });
+    let r = await call('join', { lib: NEW_LIB, invite: INVITE, secret: SECRET }, { as: U.N });
     strictEqual(r.status, 410);
     await db.doc(P.lib()).update({ deleting: { by: U.A, at: Timestamp.now() } });
     r = await join(U.N);

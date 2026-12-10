@@ -1,35 +1,42 @@
-// Error codes of the API (spec §6) and the one error type routes throw.
-export const STATUS = {
-  BAD_REQUEST: 400,
-  UNAUTHENTICATED: 401,
-  NOT_MEMBER: 403,
-  NOT_ALLOWED: 403,
-  MEMBER_GONE: 404,
-  API_UNSUPPORTED: 404,
-  LAST_ADMIN: 409,
-  SOLE_ADMIN: 409,
-  LIBRARY_EXISTS: 409,
-  INVITE_INVALID: 410,
-  CREATOR_CODE_INVALID: 410,
-  BUSY: 429,
-  INTERNAL: 500,
-  UNAVAILABLE: 503,
-  NOT_CONFIGURED: 503,
-  KEY_UNAVAILABLE: 503,
+// Error codes of the API and the one error type routes throw. Each code maps to an HttpsError code (D36 §2.4);
+// the client switches on `details.code`.
+export const RPC = {
+  BAD_REQUEST: 'invalid-argument',
+  UNAUTHENTICATED: 'unauthenticated',
+  NOT_MEMBER: 'permission-denied',
+  NOT_ALLOWED: 'permission-denied',
+  MEMBER_GONE: 'not-found',
+  API_UNSUPPORTED: 'unimplemented',
+  LAST_ADMIN: 'failed-precondition',
+  SOLE_ADMIN: 'failed-precondition',
+  LIBRARY_EXISTS: 'already-exists',
+  INVITE_INVALID: 'failed-precondition',
+  CREATOR_CODE_INVALID: 'failed-precondition',
+  BUSY: 'resource-exhausted',
+  INTERNAL: 'internal',
+  UNAVAILABLE: 'unavailable',
+  NOT_CONFIGURED: 'failed-precondition',
+  KEY_UNAVAILABLE: 'failed-precondition',
 } as const;
 
-export type ErrorCode = keyof typeof STATUS;
+export type ErrorCode = keyof typeof RPC;
+export type RpcCode = (typeof RPC)[ErrorCode];
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
-  readonly status: number;
+  readonly rpc: RpcCode;
   readonly libs?: string[];
 
   constructor(code: ErrorCode, libs?: string[]) {
     super(code);
     this.code = code;
-    this.status = STATUS[code];
+    this.rpc = RPC[code];
     if (libs) this.libs = libs;
+  }
+
+  /** What the client gets in `details`. */
+  details(): { code: ErrorCode; libs?: string[] } {
+    return { code: this.code, ...(this.libs ? { libs: this.libs } : {}) };
   }
 }
 

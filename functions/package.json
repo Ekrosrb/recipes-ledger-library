@@ -2,7 +2,7 @@
   "name": "recipes-ledger-library-functions",
   "version": "0.0.0",
   "private": true,
-  "description": "Cloud Function that changes who is in a shared library.",
+  "description": "Callable function that changes who is in a shared library and hands out its keys.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "lib/index.js",

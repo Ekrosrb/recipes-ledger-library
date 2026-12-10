@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual, throws } from 'node:assert/strict';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { bytes, canonical, json, list, sha256 } from './wire-v1.ts';
+import { bytes, canonical, json, list, sha256 } from './files.ts';
 
 type Entry = { file: string; kind: string; sha256: string };
 const SYNC = 'sync/v1/';

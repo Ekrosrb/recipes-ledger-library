@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { codeHash } from '../../functions/src/codes.ts';
 import { decide, type Action, type Decision, type Effect, type State } from '../../functions/src/membership.ts';
-import { bytes, json, list, sha256, VECTORS, canonical } from './wire-v1.ts';
+import { bytes, json, list, sha256, VECTORS, canonical } from './files.ts';
 import { join } from 'node:path';
 
 const DIR = 'membership/v1';

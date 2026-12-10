@@ -15,10 +15,10 @@
     "test:vectors": "node --test \"test/vectors/*.test.ts\"",
     "test:membership": "node --test \"test/membership/*.test.ts\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-rl \"node --test --test-concurrency=1 test/rules/*.test.ts\"",
-    "test:functions": "npm run build:functions && firebase emulators:exec --only auth,firestore,functions --project demo-rl \"node --test --test-concurrency=1 test/functions/*.test.ts test/functions/http/*.test.ts\"",
+    "test:functions": "node scripts/dev/test-secrets.mjs && npm run build:functions && firebase emulators:exec --only auth,firestore,functions --project demo-rl \"node --test --test-concurrency=1 test/functions/*.test.ts test/functions/http/*.test.ts\"",
     "test:release": "node --test test/release.test.mjs",
     "check:release": "node scripts/dev/check-release.mjs",
-    "emulators": "firebase emulators:start --only auth,firestore,functions --project demo-rl"
+    "emulators": "node scripts/dev/test-secrets.mjs && firebase emulators:start --only auth,firestore,functions --project demo-rl"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",

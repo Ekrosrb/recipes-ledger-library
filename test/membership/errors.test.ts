@@ -1,18 +1,24 @@
-// Error codes, statuses and the mapping of Firestore errors (spec §6). No emulator.
+// Error codes, HttpsError codes and the mapping of Firestore errors (spec §6). No emulator.
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ApiError, STATUS, toApiError } from '../../functions/src/errors.ts';
+import { ApiError, RPC, toApiError } from '../../functions/src/errors.ts';
 
 describe('errors', () => {
-  it('statuses follow the table', () => {
+  it('HttpsError codes follow the table (D36 §2.4)', () => {
     deepStrictEqual(
-      Object.entries(STATUS).map(([k, v]) => `${k} ${v}`),
+      Object.entries(RPC).map(([k, v]) => `${k} ${v}`),
       [
-        'BAD_REQUEST 400', 'UNAUTHENTICATED 401', 'NOT_MEMBER 403', 'NOT_ALLOWED 403', 'MEMBER_GONE 404', 'API_UNSUPPORTED 404',
-        'LAST_ADMIN 409', 'SOLE_ADMIN 409', 'LIBRARY_EXISTS 409', 'INVITE_INVALID 410', 'CREATOR_CODE_INVALID 410', 'BUSY 429',
-        'INTERNAL 500', 'UNAVAILABLE 503', 'NOT_CONFIGURED 503', 'KEY_UNAVAILABLE 503',
+        'BAD_REQUEST invalid-argument', 'UNAUTHENTICATED unauthenticated', 'NOT_MEMBER permission-denied', 'NOT_ALLOWED permission-denied',
+        'MEMBER_GONE not-found', 'API_UNSUPPORTED unimplemented', 'LAST_ADMIN failed-precondition', 'SOLE_ADMIN failed-precondition',
+        'LIBRARY_EXISTS already-exists', 'INVITE_INVALID failed-precondition', 'CREATOR_CODE_INVALID failed-precondition',
+        'BUSY resource-exhausted', 'INTERNAL internal', 'UNAVAILABLE unavailable', 'NOT_CONFIGURED failed-precondition',
+        'KEY_UNAVAILABLE failed-precondition',
       ],
     );
+  });
+  it('details carry the code, and libs when there are some', () => {
+    deepStrictEqual(new ApiError('BUSY').details(), { code: 'BUSY' });
+    deepStrictEqual(new ApiError('SOLE_ADMIN', ['x']).details(), { code: 'SOLE_ADMIN', libs: ['x'] });
   });
   it('an ApiError passes through with its libs', () => {
     const e = new ApiError('SOLE_ADMIN', ['x']);

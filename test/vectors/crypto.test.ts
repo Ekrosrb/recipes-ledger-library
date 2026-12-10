@@ -2,7 +2,8 @@ import { createHmac, hkdfSync } from 'node:crypto';
 import { deepStrictEqual, ok, strictEqual, throws } from 'node:assert/strict';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { blobId, bytes, json, kAead, list, open, seal, WireError, type Parts } from './wire-v1.ts';
+import { blobId, bytes, json, list } from './files.ts';
+import { kAead, open, seal, WireError, type Parts } from '../../functions/src/crypto/wire-v1.ts';
 
 const C = 'crypto/v1/';
 const hex = (s: string) => Buffer.from(s, 'hex');
@@ -67,4 +68,14 @@ test('V8 invalid: same error class as the app', () => {
   }
   const classes = new Set(files.map((f) => json(`${C}invalid/${f}`).error));
   deepStrictEqual(classes, new Set(['AUTH_FAILED', 'UNKNOWN_GEN', 'UNSUPPORTED_VERSION', 'MALFORMED', 'CONTENT_MISMATCH']));
+});
+
+test('U1 version byte: 0x00 and 0xFF are malformed, 0x02-0xFE are unsupported', () => {
+  const v = json(C + 'seal/chunk_basic_g0.json');
+  const sealed = hex(v.sealed);
+  for (const [b, code] of [[0x00, 'MALFORMED'], [0xff, 'MALFORMED'], [0x02, 'UNSUPPORTED_VERSION'], [0xfe, 'UNSUPPORTED_VERSION']] as const) {
+    const bad = Buffer.from(sealed);
+    bad[0] = b;
+    throws(() => open(bad, keys, parts(v)), (e) => e instanceof WireError && e.code === code, `0x${b.toString(16)}`);
+  }
 });

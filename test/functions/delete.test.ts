@@ -4,15 +4,15 @@ import { describe, it } from 'node:test';
 import { Timestamp } from '../../functions/testing/admin.ts';
 import {
   allowed, authUserExists, call, clearAll, clientDb, data, db, DEV, doc, errorOf, getDoc, has, INVITE, keyDocs, L, L2, makeDeps, makeLib, members,
-  P, pad26, pushTo, reseed, seed, setCreator, setDoc, token, tree, U,
+  P, pad26, pushTo, reseed, seed, setCreator, setDoc, tree, U,
 } from './support.ts';
 import { inviteData } from '../rules/seed.ts';
 
 reseed({ a2: true });
 
-const leave = (as: string, lib = L, deps = makeDeps()) => call('/v1/me/delete', { lib }, { as, deps });
-const leaveAll = (as: string, deps = makeDeps()) => call('/v1/me/delete', { all: true }, { as, deps });
-const del = (as: string, lib = L, deps = makeDeps()) => call('/v1/libraries/delete', { lib }, { as, deps });
+const leave = (as: string, lib = L, deps = makeDeps()) => call('meDelete', { lib }, { as, deps });
+const leaveAll = (as: string, deps = makeDeps()) => call('meDelete', { all: true }, { as, deps });
+const del = (as: string, lib = L, deps = makeDeps()) => call('deleteLibrary', { lib }, { as, deps });
 
 describe('Delete my data', () => {
   it('D1 an editor leaves: erased like a removal, result left', async () => {
@@ -87,20 +87,11 @@ describe('Delete my data', () => {
   it('D6 all again with the old token: every library is notMember, account deleted', async () => {
     strictEqual((await leaveAll(U.E)).status, 200);
     ok(!(await authUserExists(U.E)));
-    // The emulator looks the user up on every token check, production does not (token valid up to an hour).
-    // So this call takes the claims straight from the token.
-    const old = makeDeps();
-    old.auth = {
-      ...old.auth,
-      verify: async (t) => {
-        const p = JSON.parse(Buffer.from(t.split('.')[1]!, 'base64url').toString());
-        return { uid: p.user_id, provider: p.firebase.sign_in_provider };
-      },
-    };
-    const r = await call('/v1/me/delete', { all: true }, { token: token(U.E), deps: old });
+    // The callable framework checked the token, so a deleted user still gets through (a token lives up to an hour).
+    const r = await call('meDelete', { all: true }, { as: U.E });
     strictEqual(r.status, 200);
     eq(r.body, { libs: [], account: 'deleted' });
-    const one = await call('/v1/me/delete', { lib: L }, { token: token(U.E), deps: old });
+    const one = await call('meDelete', { lib: L }, { as: U.E });
     eq(one.body, { libs: [{ lib: L, result: 'notMember' }] });
   });
 
@@ -114,7 +105,7 @@ describe('Delete my data', () => {
 
   it('D8 bad bodies: all must be true, lib and all not together', async () => {
     for (const body of [{}, { all: false }, { all: 'yes' }, { all: true, lib: L }, { lib: 'x' }]) {
-      const r = await call('/v1/me/delete', body, { as: U.E });
+      const r = await call('meDelete', body, { as: U.E });
       strictEqual(r.status, 400, JSON.stringify(body));
     }
   });
@@ -191,7 +182,7 @@ describe('Delete library', () => {
       const now = (await tree()).length;
       if (r.status === 200) break;
       strictEqual(r.status, 202);
-      eq(r.body, { done: false });
+      eq(r.body, { more: true });
       ok(now < left, `call ${calls} made no progress (${now} of ${left})`);
       left = now;
     }
@@ -228,9 +219,9 @@ describe('Delete library', () => {
     ok(!(await allowed(pushTo(e, U.E, L, DEV.e, 3, 7))));
     ok(!(await allowed(getDoc(doc(e, P.lib())))));
     ok(!(await allowed(setDoc(doc(a, P.invite('g'.repeat(26))), inviteData({ createdBy: U.A })))));
-    const j = await call('/v1/join', { lib: L, invite: INVITE, secret: pad26('secret') }, { as: U.N });
+    const j = await call('join', { lib: L, invite: INVITE, secret: pad26('secret') }, { as: U.N });
     strictEqual(j.status, 410);
-    const c = await call('/v1/libraries', { lib: L }, { as: U.A });
+    const c = await call('create', { lib: L }, { as: U.A });
     strictEqual(errorOf(c).code, 'LIBRARY_EXISTS');
   });
 

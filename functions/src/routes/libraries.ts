@@ -1,4 +1,4 @@
-// POST /v1/libraries (create) and POST /v1/libraries/delete (spec §4.1, §4.6).
+// Ops create and deleteLibrary (spec §4.1, §4.6).
 import { Timestamp } from 'firebase-admin/firestore';
 import { codeHash, isId26 } from '../codes.ts';
 import { ApiError } from '../errors.ts';
@@ -12,7 +12,7 @@ export const create: Handler = async ({ deps, uid, body }) => {
   const code = body['code'];
   if (code !== undefined && !isId26(code)) throw new ApiError('BAD_REQUEST');
   const db = deps.db;
-  await deps.vault.ready();
+  await deps.vault.warm();
 
   const created = await db.runTransaction(async (tx) => {
     const now = deps.now();
@@ -79,5 +79,5 @@ export const remove: Handler = async ({ deps, uid, body, deadline }) => {
 
   if (effects.length === 0) return { body: { done: true } };
   const done = await runDeleter(deps, lib, deadline);
-  return done ? { body: { done: true } } : { status: 202, body: { done: false } };
+  return done ? { body: { done: true } } : { body: { more: true } };
 };

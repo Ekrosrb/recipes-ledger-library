@@ -7,12 +7,11 @@ export interface Ctx {
   deps: Deps;
   uid: string;
   body: Record<string, unknown>;
-  /** Wall-clock time (ms) after which a delete answers 202. */
+  /** Wall-clock time (ms) after which a delete answers {more: true}. */
   deadline: number;
 }
 
 export interface Result {
-  status?: number;
   body: unknown;
 }
 

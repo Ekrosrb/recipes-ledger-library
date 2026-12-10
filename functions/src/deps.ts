@@ -3,11 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { PlaceholderVault, type KeyVault } from './keys/vault.ts';
+import { KekVault, type KeyVault } from './keys/vault.ts';
 
 export interface AuthPort {
-  /** Check an ID token (signature, project, expiry) and say who it is and how they signed in. Throws if invalid. */
-  verify(token: string): Promise<{ uid: string; provider: string }>;
   /** Delete the Auth user. A user that is already gone is fine. */
   deleteUser(uid: string): Promise<void>;
 }
@@ -19,7 +17,7 @@ export interface Deps {
   now(): Date;
   random(n: number): Uint8Array;
   log(line: Record<string, unknown>): void;
-  /** Time one request may spend deleting before it answers 202. */
+  /** Time one request may spend deleting before it answers {more: true}. */
   budgetMs: number;
   /** Documents per delete page. */
   pageSize: number;
@@ -30,19 +28,23 @@ export interface Deps {
 export const DEFAULT_BUDGET_MS = 40_000;
 export const DEFAULT_PAGE_SIZE = 400;
 
-export function realDeps(over: Partial<Deps> & { projectId?: string } = {}): Deps {
-  const { projectId, ...rest } = over;
+export interface RealDepsOptions extends Partial<Deps> {
+  projectId?: string;
+  /** The text of the secret RL_KEK. Default: the environment variable of that name (what a bound secret becomes). */
+  kek?: () => string | undefined;
+  /** Accept the published TEST keys. Default: only inside the Functions emulator. */
+  allowTestKeys?: boolean;
+}
+
+export function realDeps(over: RealDepsOptions = {}): Deps {
+  const { projectId, kek, allowTestKeys, ...rest } = over;
   const app = getApps()[0] ?? initializeApp(projectId ? { projectId } : undefined);
   const db = getFirestore(app);
   const auth = getAuth(app);
   const now = rest.now ?? ((): Date => new Date());
-  return {
+  const deps: Deps = {
     db,
     auth: {
-      async verify(token) {
-        const d = await auth.verifyIdToken(token);
-        return { uid: d.uid, provider: d.firebase.sign_in_provider };
-      },
       async deleteUser(uid) {
         try {
           await auth.deleteUser(uid);
@@ -51,7 +53,15 @@ export function realDeps(over: Partial<Deps> & { projectId?: string } = {}): Dep
         }
       },
     },
-    vault: new PlaceholderVault(db, now),
+    // The vault reads now, random and log from deps, so a test that replaces them is heard by the vault too.
+    vault: new KekVault({
+      db,
+      now: () => deps.now(),
+      random: (n) => deps.random(n),
+      payload: kek ?? (() => process.env['RL_KEK']),
+      allowTestKeys: allowTestKeys ?? process.env['FUNCTIONS_EMULATOR'] === 'true',
+      log: (line) => deps.log(line),
+    }),
     now,
     random: (n) => randomBytes(n),
     log: (line) => console.log(JSON.stringify(line)),
@@ -60,4 +70,5 @@ export function realDeps(over: Partial<Deps> & { projectId?: string } = {}): Dep
     hook: () => {},
     ...rest,
   };
+  return deps;
 }

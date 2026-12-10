@@ -10,8 +10,8 @@ import { inviteData } from '../rules/seed.ts';
 
 reseed({ a2: true });
 
-const role = (as: string, member: string, to: string) => call('/v1/members/role', { lib: L, member, role: to }, { as });
-const remove = (as: string, member: string) => call('/v1/members/remove', { lib: L, member }, { as });
+const role = (as: string, member: string, to: string) => call('role', { lib: L, member, role: to }, { as });
+const remove = (as: string, member: string) => call('remove', { lib: L, member }, { as });
 
 describe('Role', () => {
   it('R1 admin changes a role: counters up, key generation unchanged', async () => {
@@ -164,7 +164,7 @@ describe('X3 retry inside remove', () => {
         if (++runs === 1) throw Object.assign(new Error('forced'), { code: 10 });
       },
     });
-    const r = await call('/v1/members/remove', { lib: L, member: U.E }, { as: U.A, deps });
+    const r = await call('remove', { lib: L, member: U.E }, { as: U.A, deps });
     strictEqual(r.status, 200);
     strictEqual(runs, 2);
     eq(r.body, { member: U.E, removed: true, keyGen: 2 });
@@ -179,7 +179,7 @@ describe('X3 retry inside remove', () => {
       },
     });
     const before = await tree();
-    const r = await call('/v1/members/remove', { lib: L, member: U.E }, { as: U.A, deps });
+    const r = await call('remove', { lib: L, member: U.E }, { as: U.A, deps });
     strictEqual(r.status, 503);
     strictEqual(errorOf(r).code, 'UNAVAILABLE');
     eq(await tree(), before);

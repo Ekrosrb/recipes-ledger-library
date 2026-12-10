@@ -9,8 +9,11 @@ import { collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type F
 import { Timestamp, type DocumentReference, type Firestore } from '../../functions/testing/admin.ts';
 import { codeHash } from '../../functions/src/codes.ts';
 import { realDeps, type Deps } from '../../functions/src/deps.ts';
-import { handle, type Res } from '../../functions/src/http.ts';
-import { PlaceholderVault } from '../../functions/src/keys/vault.ts';
+import { RPC, type ErrorCode } from '../../functions/src/errors.ts';
+import { parseKekRing } from '../../functions/src/keys/secrets.ts';
+import { KekVault } from '../../functions/src/keys/vault.ts';
+import { unwrapKey, wrapKey } from '../../functions/src/keys/wrap.ts';
+import { dispatch } from '../../functions/src/ops.ts';
 import { bytesN, DEV, INVITE, L, L2, P, ROOT, UID, pad26 } from '../rules/seed.ts';
 
 export { bytesN, DEV, INVITE, L, L2, P, UID, pad26 };
@@ -32,32 +35,6 @@ export const SECRET = pad26('secret');
 export const INVITE2 = pad26('invite2');
 export const CODE = pad26('code');
 
-// ---- tokens: the Admin SDK accepts unsigned ID tokens when it talks to the Auth emulator ----
-
-const b64 = (o: unknown): string => Buffer.from(JSON.stringify(o)).toString('base64url');
-
-export function token(
-  uid: string,
-  o: { provider?: string; project?: string; expiresIn?: number } = {},
-): string {
-  const project = o.project ?? PROJECT;
-  const iat = Math.floor(Date.now() / 1000);
-  return [
-    b64({ alg: 'none', typ: 'JWT' }),
-    b64({
-      iss: `https://securetoken.google.com/${project}`,
-      aud: project,
-      auth_time: iat,
-      user_id: uid,
-      sub: uid,
-      iat,
-      exp: iat + (o.expiresIn ?? 3600),
-      firebase: { identities: {}, sign_in_provider: o.provider ?? 'custom' },
-    }),
-    '',
-  ].join('.');
-}
-
 // ---- deps ----
 
 const base = realDeps({ projectId: PROJECT });
@@ -67,41 +44,87 @@ export interface TestDeps extends Deps {
   logs: Array<Record<string, unknown>>;
 }
 
-export function makeDeps(over: Partial<Deps> = {}): TestDeps {
-  const logs: Array<Record<string, unknown>> = [];
-  const d: TestDeps = {
-    ...base,
-    log: (line) => logs.push(line),
-    logs,
-    ...over,
-  };
-  if (!over.vault) d.vault = new PlaceholderVault(d.db, () => d.now(), true);
-  return d;
-}
+// The published TEST secrets of vectors/keys/v1/secrets.json. The vault accepts them here because the tests say so.
+const SECRETS = JSON.parse(readFileSync(join(ROOT, 'vectors', 'keys', 'v1', 'secrets.json'), 'utf8')) as {
+  kekPayloadV1: string;
+  kekPayloadRing: string;
+  uidKeyFp: string;
+  kekFp: Record<string, string>;
+};
+export const KEK_PAYLOAD = SECRETS.kekPayloadV1;
+export const KEK_RING_PAYLOAD = SECRETS.kekPayloadRing;
+export const TEST_FP = { uidKeyFp: SECRETS.uidKeyFp, kekFp: SECRETS.kekFp['1']! };
+const RING = parseKekRing(KEK_PAYLOAD);
 
-export interface CallOpts {
-  as?: string | null; // uid with a valid custom token; null = no header
-  token?: string;
-  method?: string;
-  deps?: Deps;
-  raw?: string;
-}
-
-export async function call(path: string, body: unknown, o: CallOpts = {}): Promise<Res> {
-  const headers: Record<string, string> = {};
-  const t = o.token ?? (o.as ? token(o.as) : undefined);
-  if (t) headers['authorization'] = `Bearer ${t}`;
-  return handle(o.deps ?? makeDeps(), {
-    method: o.method ?? 'POST',
-    path,
-    headers,
-    body: o.raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+export function testVault(d: Deps, payload: string | undefined): KekVault {
+  return new KekVault({
+    db: d.db, now: () => d.now(), random: (n) => d.random(n), payload: () => payload, allowTestKeys: true, log: (l) => d.log(l),
   });
 }
 
-export async function ok(path: string, body: unknown, as: string, deps?: Deps): Promise<unknown> {
-  const r = await call(path, body, { as, ...(deps ? { deps } : {}) });
-  if (r.status !== 200) throw new Error(`${path} -> ${r.status} ${JSON.stringify(r.body)}`);
+/** `kek`: the text of RL_KEK for this call; undefined = the secret is missing. */
+export function makeDeps(over: Partial<Deps> = {}, o: { kek?: string | undefined } = { kek: KEK_PAYLOAD }): TestDeps {
+  const logs: Array<Record<string, unknown>> = [];
+  const d: TestDeps = { ...base, log: (line) => logs.push(line), logs, ...over };
+  if (!over.vault) d.vault = testVault(d, o.kek);
+  return d;
+}
+
+// ---- library keys and wraps (the crypto/v1 test keys, wrapped with the test KEK) ----
+
+const CRYPTO_KEYS = JSON.parse(readFileSync(join(ROOT, 'vectors', 'crypto', 'v1', 'keys.json'), 'utf8')) as { keys: Array<{ gen: number; k: string }> };
+/** gens 0 and 1 are the crypto/v1 keys, the others are made up but fixed */
+export const libKey = (g: number): Buffer => {
+  const known = CRYPTO_KEYS.keys.find((k) => k.gen === g);
+  return known ? Buffer.from(known.k, 'hex') : Buffer.alloc(32, 0x40 + g);
+};
+export const wrapFor = (lib: string, g: number): Buffer => wrapKey(RING[0]!, libKey(g), lib, g, Buffer.alloc(12, g + 1));
+export const keyData = (lib: string, g: number): Record<string, unknown> => ({ w: wrapFor(lib, g), kekVersion: 1, at: Timestamp.now() });
+/** The key a stored keys/{g} document holds, opened with the test KEK. */
+export const openStored = async (lib: string, g: number): Promise<Buffer> => {
+  const d = (await db.doc(`libraries/${lib}/keys/${g}`).get()).data()!;
+  return unwrapKey(RING, lib, g, d);
+};
+
+// ---- calling an op in-process ----
+
+/**
+ * What a test sees of a call. `status` is a shorthand for the old HTTP table, so assertions stay short:
+ * 200 ok, 202 {more: true}, and the status of the error code. `rpc` is the HttpsError code, `body.error` is the details.
+ */
+export interface Res {
+  status: number;
+  body: unknown;
+  rpc?: string;
+}
+
+const LEGACY: Record<ErrorCode, number> = {
+  BAD_REQUEST: 400, UNAUTHENTICATED: 401, NOT_MEMBER: 403, NOT_ALLOWED: 403, MEMBER_GONE: 404, API_UNSUPPORTED: 404,
+  LAST_ADMIN: 409, SOLE_ADMIN: 409, LIBRARY_EXISTS: 409, INVITE_INVALID: 410, CREATOR_CODE_INVALID: 410, BUSY: 429,
+  INTERNAL: 500, UNAVAILABLE: 503, NOT_CONFIGURED: 503, KEY_UNAVAILABLE: 503,
+};
+export { RPC };
+
+export interface CallOpts {
+  as?: string | null; // uid signed in with a custom token; null = not signed in
+  provider?: string;
+  deps?: Deps;
+  /** send this as request.data instead of {op, ...data} */
+  raw?: unknown;
+}
+
+export async function call(op: string, data: unknown, o: CallOpts = {}): Promise<Res> {
+  const out = await dispatch(o.deps ?? makeDeps(), {
+    data: 'raw' in o ? o.raw : { op, ...(data as object) },
+    ...(o.as != null ? { auth: { uid: o.as, provider: o.provider ?? 'custom' } } : {}),
+  });
+  if (out.ok) return { status: (out.body as { more?: unknown } | null)?.more === true ? 202 : 200, body: out.body };
+  return { status: LEGACY[out.error.code], rpc: out.error.rpc, body: { error: out.error.details() } };
+}
+
+export async function ok(op: string, body: unknown, as: string, deps?: Deps): Promise<unknown> {
+  const r = await call(op, body, { as, ...(deps ? { deps } : {}) });
+  if (r.status !== 200) throw new Error(`${op} -> ${r.status} ${JSON.stringify(r.body)}`);
   return r.body;
 }
 
@@ -155,7 +178,7 @@ export async function seed(o: SeedOpts = {}): Promise<void> {
   const chunk = (dev: string, n: number): Promise<unknown> =>
     put(P.chunk(dev, n), { ct: Buffer.alloc(100, 1), gen: 0, from: `h${n}`, to: `h${n + 1}`, n: 1, at: now() });
 
-  await put('config/server', { api: 1, apiMin: 1, version: 'v0.2.0', layoutV: 1, updatedAt: now() });
+  await put('config/server', { api: 1, apiMin: 1, version: 'v0.3.0', layoutV: 1, ...TEST_FP, updatedAt: now() });
   await put(P.lib(), {
     v: 5, devices: { [DEV.e]: 2, [DEV.e2]: 1, [DEV.r]: 1 }, w: { d: DEV.e, s: '00000000000000000002' }, keyGen: 1,
     membersV: 3, meta: Buffer.alloc(60, 1), fmt: 1, minApp: 20000, createdAt: now(), createdBy: UID.A,
@@ -176,13 +199,13 @@ export async function seed(o: SeedOpts = {}): Promise<void> {
   await put(P.blob(), { ct: Buffer.alloc(100, 1), gen: 0, at: now() });
   await invite(INVITE, 'viewer', UID.A);
   await invite(pad26('einvite'), 'editor', UID.E);
-  await put(P.key(0), { w: Buffer.alloc(65), kekVersion: 0, at: now() });
-  await put(P.key(1), { w: Buffer.alloc(65), kekVersion: 0, at: now() });
+  await put(P.key(0), keyData(L, 0));
+  await put(P.key(1), keyData(L, 1));
   await put(P.lib(L2), {
     v: 1, devices: {}, w: null, keyGen: 0, membersV: 1, meta: null, fmt: 1, minApp: 20000, createdAt: now(), createdBy: UID.N,
   });
   await put(P.member(UID.N, L2), { uid: UID.N, role: 'admin', name: null, joinedAt: now() });
-  await put(P.key(0, L2), { w: Buffer.alloc(65), kekVersion: 0, at: now() });
+  await put(P.key(0, L2), keyData(L2, 0));
 }
 
 export async function invite(id: string, role: string, by: string, over: Record<string, unknown> = {}, lib = L): Promise<void> {
@@ -281,7 +304,12 @@ export { collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch };
 // ---- client-side commits for the rules checks (same shape as the app's transport) ----
 
 import { Bytes, FieldPath, serverTimestamp } from 'firebase/firestore';
+import { seal } from '../../functions/src/crypto/wire-v1.ts';
 import { chunkData } from '../rules/seed.ts';
+
+/** A chunk really sealed with the test key of generation `gen` (the rules only look at its size). */
+export const sealedChunk = (lib: string, dev: string, seq: number, gen: number): Bytes =>
+  Bytes.fromUint8Array(seal(Buffer.from(`chunk ${seq}`), Buffer.alloc(12, 9), gen, libKey(gen), { kind: 'chunk', lib, dev, seq }));
 
 export const sealed = (n: number, fill = 7): Bytes => Bytes.fromUint8Array(new Uint8Array(n).fill(fill));
 
@@ -291,11 +319,13 @@ export async function headOf(lib = L): Promise<{ v: number; membersV: number; ke
 }
 
 /** One push commit: [device create] + chunk + head update, as a member would send it. Throws on denial. */
-export async function pushTo(cdb: ClientFirestore, uid: string, lib: string, dev: string, seq: number, v: number): Promise<void> {
+export async function pushTo(
+  cdb: ClientFirestore, uid: string, lib: string, dev: string, seq: number, v: number, o: { gen?: number; ct?: Bytes } = {},
+): Promise<void> {
   const b = writeBatch(cdb);
   const sid = String(seq).padStart(20, '0');
   if (seq === 1) b.set(doc(cdb, P.device(dev, lib)), { uid, createdAt: serverTimestamp() });
-  b.set(doc(cdb, P.chunk(dev, sid, lib)), chunkData(dev, { gen: 0, from: `${(0x0192a4c3e5f0 + seq).toString(16).padStart(12, '0')}.0000.${dev}`, to: `${(0x0192a4c3e5f0 + seq + 1).toString(16).padStart(12, '0')}.0000.${dev}` }));
+  b.set(doc(cdb, P.chunk(dev, sid, lib)), chunkData(dev, { gen: o.gen ?? 0, ...(o.ct ? { ct: o.ct } : {}), from: `${(0x0192a4c3e5f0 + seq).toString(16).padStart(12, '0')}.0000.${dev}`, to: `${(0x0192a4c3e5f0 + seq + 1).toString(16).padStart(12, '0')}.0000.${dev}` }));
   (b.update as (...a: unknown[]) => void)(doc(cdb, P.lib(lib)), 'v', v, new FieldPath('devices', dev), seq, 'w', { d: dev, s: sid });
   await b.commit();
 }
@@ -314,5 +344,5 @@ export async function makeLib(lib: string, who: Record<string, string>, over: Re
     v: 1, devices: {}, w: null, keyGen: 0, membersV: 1, meta: null, fmt: 1, minApp: 20000, createdAt: now(), createdBy: Object.keys(who)[0], ...over,
   });
   for (const [uid, role] of Object.entries(who)) await db.doc(P.member(uid, lib)).set({ uid, role, name: null, joinedAt: now() });
-  await db.doc(P.key(0, lib)).set({ w: Buffer.alloc(65), kekVersion: 0, at: now() });
+  await db.doc(P.key(0, lib)).set(keyData(lib, 0));
 }

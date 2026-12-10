@@ -1,17 +1,20 @@
 // Entry point. The only file that imports firebase-functions.
-import { defineInt, defineString } from 'firebase-functions/params';
-import { onRequest } from 'firebase-functions/v2/https';
+import { defineInt, defineSecret, defineString } from 'firebase-functions/params';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
 import { realDeps, type Deps } from './deps.ts';
-import { handle } from './http.ts';
+import { dispatch } from './ops.ts';
 
 // Defaults live here: a functions/.env would never be committed (.gitignore).
 const region = defineString('REGION', { default: 'us-central1' });
 const maxInstances = defineInt('MAX_INSTANCES', { default: 2 });
+// Read from Secret Manager by Cloud Run at each cold start; in the emulator from functions/.secret.local.
+// RL_UID_KEY is bound here once P1.3 uses it.
+const RL_KEK = defineSecret('RL_KEK');
 
 let deps: Deps | undefined;
 
-export const rlApi = onRequest(
+export const rl = onCall(
   {
     region,
     maxInstances,
@@ -19,18 +22,15 @@ export const rlApi = onRequest(
     concurrency: 8,
     memory: '256MiB',
     timeoutSeconds: 60,
-    invoker: 'public',
+    secrets: [RL_KEK],
   },
-  async (req, res) => {
-    deps ??= realDeps({ log: (line) => logger.info('request', line) });
-    const headers: Record<string, string | undefined> = {};
-    for (const [k, v] of Object.entries(req.headers)) headers[k] = Array.isArray(v) ? v[0] : v;
-    const out = await handle(deps, {
-      method: req.method,
-      path: req.path,
-      headers,
-      body: req.rawBody ?? (req.body === undefined ? undefined : JSON.stringify(req.body)),
+  async (request) => {
+    deps ??= realDeps({ log: (line) => logger.info('request', line), kek: () => RL_KEK.value() });
+    const out = await dispatch(deps, {
+      data: request.data,
+      auth: request.auth ? { uid: request.auth.uid, provider: request.auth.token.firebase?.sign_in_provider ?? '' } : undefined,
     });
-    res.status(out.status).json(out.body);
+    if (!out.ok) throw new HttpsError(out.error.rpc, out.error.code, out.error.details());
+    return out.body;
   },
 );
