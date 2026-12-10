@@ -1,4 +1,5 @@
 node_modules/
+functions/lib/
 *.log
 .firebase/
 firebase-debug.log

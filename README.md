@@ -2,8 +2,8 @@
 
 Server side for shared libraries in the Recipe Ledger Android app.
 
-**Status: early development.** This repo only has the Firestore security rules and their tests.
-There is nothing to deploy yet.
+**Status: early development.** This repo has the Firestore security rules, the server code for libraries and
+their tests. There is nothing to deploy yet.
 
 ## What is here
 
@@ -11,10 +11,13 @@ There is nothing to deploy yet.
 |---|---|
 | `firestore.rules` | Who can read and write what in a library |
 | `test/rules/` | Tests for the rules. They run on the local Firestore emulator |
-| `vectors/` | Sample files copied from the app, so both sides read the same sync and encryption formats |
+| `functions/` | The server code that changes who is in a library |
+| `test/functions/` | Tests for the server code. They run on the local Auth, Firestore and Functions emulators |
+| `test/membership/` | Tests for the membership rules and code hashes. No emulator |
+| `vectors/` | Sample files copied from the app, so both sides read the same sync and encryption formats and apply the same membership rules |
 | `test/vectors/` | Tests that read those sample files |
 
-Still to come: the Cloud Function, the setup and update scripts, and a guide for library admins.
+Still to come: the setup and update scripts, and a guide for library admins.
 
 ## Run the tests
 
@@ -22,16 +25,19 @@ You need Node.js 24 and Java 21 or newer.
 
 ```
 npm ci
+npm ci --prefix functions
 npm test
 ```
 
-`npm test` starts the emulator by itself. You don't need a Google login or a real Firebase project.
+`npm test` starts the emulators by itself. You don't need a Google login or a real Firebase project.
 
 To run only part of it:
 
 ```
-npm run test:vectors   # sample files, no emulator
-npm run test:rules     # rules, on the emulator
+npm run test:vectors      # sample files, no emulator
+npm run test:membership   # membership rules, no emulator
+npm run test:rules        # rules, on the emulator
+npm run test:functions    # server code, on the emulators
 ```
 
 ## Update the sample files
