@@ -1,0 +1,143 @@
+# Advisories in packages that firebase-tools 15.39.0 (the latest release) pins itself.
+# They only affect the local emulator tooling, which is never deployed.
+# Remove each entry once firebase-tools ships a fix; the expiry makes CI fail again to force a review.
+
+[[IgnoredVulns]]
+id = "GHSA-8988-4f7v-96qf"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "@opentelemetry/core via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "glob via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "glob via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "minimatch via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "minimatch via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-25mm-r35j-6hgm"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-mhqm-9wj8-w7r4"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-jmj2-9c5q-vw73"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-hqgx-p3r3-2cfg"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-gvrf-jx37-rjv5"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-6wwr-g865-f46r"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-4pf9-5fpx-xmr6"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-3wwj-8j6r-q339"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-98v3-7xjr-fg83"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-wpwg-r92p-fjjh"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-rgjp-p5j7-w36x"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-qv2w-fc3h-pm27"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-p96f-8xj2-g85p"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-mpg7-vg3p-wc3m"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-ffhw-4r4q-5cwv"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-7c32-79xj-j3jp"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-72fp-85cc-g945"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-xm6h-2993-3ch9"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-9hmx-4f52-v64x"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-9239-v992-p74f"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-5qxq-cgm8-6j7r"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-343g-5v7x-x325"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "tar via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
+
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+ignoreUntil = 2027-03-10T00:00:00Z
+reason = "uuid via firebase-tools 15.39.0 (dev-only emulator tooling); no upstream fix yet"
