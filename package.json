@@ -9,13 +9,16 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "npm run typecheck && npm run test:vectors && npm run test:rules && npm run test:release && npm run check:release",
-    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && npm run test:vectors && npm run test:membership && npm run test:rules && npm run test:functions && npm run test:release && npm run check:release",
+    "build:functions": "tsc -p functions",
+    "typecheck": "tsc --noEmit && tsc -p functions --noEmit",
     "test:vectors": "node --test \"test/vectors/*.test.ts\"",
+    "test:membership": "node --test \"test/membership/*.test.ts\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-rl \"node --test --test-concurrency=1 test/rules/*.test.ts\"",
+    "test:functions": "npm run build:functions && firebase emulators:exec --only auth,firestore,functions --project demo-rl \"node --test --test-concurrency=1 test/functions/*.test.ts test/functions/http/*.test.ts\"",
     "test:release": "node --test test/release.test.mjs",
     "check:release": "node scripts/dev/check-release.mjs",
-    "emulators": "firebase emulators:start --only firestore --project demo-rl"
+    "emulators": "firebase emulators:start --only auth,firestore,functions --project demo-rl"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",

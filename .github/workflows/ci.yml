@@ -15,6 +15,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -24,9 +27,12 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: emulators-${{ hashFiles('package-lock.json') }}
       - run: npm ci
+      - run: npm ci --prefix functions
       - run: npm run typecheck
       - run: npm run test:vectors
+      - run: npm run test:membership
       - run: npm run test:rules
+      - run: npm run test:functions
       - run: npm run test:release
       - run: npm run check:release
   osv:
@@ -35,4 +41,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
         with:
-          scan-args: --lockfile=package-lock.json
+          scan-args: |-
+            --lockfile=package-lock.json
+            --lockfile=functions/package-lock.json

@@ -6,11 +6,12 @@ app=${1:?usage: pull-vectors.sh <app-checkout> <ref>}
 ref=${2:?usage: pull-vectors.sh <app-checkout> <ref>}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 src=formats/src/test/resources
+domainSrc=domain/src/test/resources
 commit=$(git -C "$app" rev-parse --verify "$ref^{commit}")
 
-rm -rf "$root/vectors/sync" "$root/vectors/crypto"
+rm -rf "$root/vectors/sync" "$root/vectors/crypto" "$root/vectors/membership"
 mkdir -p "$root/vectors"
-git -C "$app" archive "$commit" "$src/sync/v1" "$src/crypto/v1" | tar -x -C "$root/vectors" --strip-components=4
+git -C "$app" archive "$commit" "$src/sync/v1" "$src/crypto/v1" "$domainSrc/membership/v1" | tar -x -C "$root/vectors" --strip-components=4
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 cat > "$root/vectors/SOURCE.json" <<JSON
 {
@@ -20,7 +21,8 @@ cat > "$root/vectors/SOURCE.json" <<JSON
   "copiedAt": "$(date -u +%F)",
   "manifests": {
     "sync": "$(sha "$root/vectors/sync/v1/manifest.json")",
-    "crypto": "$(sha "$root/vectors/crypto/v1/manifest.json")"
+    "crypto": "$(sha "$root/vectors/crypto/v1/manifest.json")",
+    "membership": "$(sha "$root/vectors/membership/v1/manifest.json")"
   }
 }
 JSON
