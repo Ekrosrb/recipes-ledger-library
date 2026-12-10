@@ -7,6 +7,10 @@ updates:
     groups:
       npm:
         patterns: ['*']
+    ignore:
+      # Types follow the Node version in .nvmrc, not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
