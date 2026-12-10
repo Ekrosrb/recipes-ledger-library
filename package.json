@@ -1,0 +1,27 @@
+{
+  "name": "recipes-ledger-library",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runbook for the Recipe Ledger shared-library backend: Firestore rules, tests, scripts.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "npm run typecheck && npm run test:vectors && npm run test:rules && npm run test:release && npm run check:release",
+    "typecheck": "tsc --noEmit",
+    "test:vectors": "node --test \"test/vectors/*.test.ts\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-rl \"node --test --test-concurrency=1 test/rules/*.test.ts\"",
+    "test:release": "node --test test/release.test.mjs",
+    "check:release": "node scripts/dev/check-release.mjs",
+    "emulators": "firebase emulators:start --only firestore --project demo-rl"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@types/node": "24.19.4",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.38.1",
+    "typescript": "7.0.2"
+  }
+}

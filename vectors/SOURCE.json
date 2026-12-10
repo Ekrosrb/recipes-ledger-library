@@ -1,0 +1,10 @@
+{
+  "app": "Ekrosrb/recipes-ledger",
+  "ref": "1283cf4",
+  "commit": "1283cf41222ac1c04c7ccc576ca24d69c2e7936c",
+  "copiedAt": "2026-12-09",
+  "manifests": {
+    "sync": "3800b45e25c4c81f522d654a502fe2cb0075ae10cc50a409d9f29116ef4b9f66",
+    "crypto": "d0b67436f6640921393ac55b7e18f136d46ed2a14e2269ba6884165642ab2b96"
+  }
+}

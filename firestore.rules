@@ -1,0 +1,145 @@
+rules_version = '2';
+
+// Recipe Ledger · Firestore rules · api 1 · layout 1
+// Clients: library members over REST with Firebase ID tokens. The function (Admin SDK) bypasses these rules and
+// owns membership, keys, library lifecycle and config. Anything not matched here is denied (infra probe).
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function libDoc(l) { return /databases/$(db)/documents/libraries/$(l); }
+    function memberDoc(l, u) { return /databases/$(db)/documents/libraries/$(l)/members/$(u); }
+    function deviceDoc(l, d) { return /databases/$(db)/documents/libraries/$(l)/devices/$(d); }
+    function chunkDoc(l, d, s) { return /databases/$(db)/documents/libraries/$(l)/devices/$(d)/chunks/$(s); }
+
+    function isMember(l) { return signedIn() && exists(memberDoc(l, request.auth.uid)); }
+    function hasRole(l, roles) { return isMember(l) && get(memberDoc(l, request.auth.uid)).data.role in roles; }
+    function canRead(l) { return hasRole(l, ['admin', 'editor', 'viewer']); }
+    function canWrite(l) { return hasRole(l, ['admin', 'editor']); }
+    function isAdmin(l) { return hasRole(l, ['admin']); }
+
+    function id26(x) { return x is string && x.matches('^[a-z2-7]{26}$'); }
+    function seq20(s) { return s is string && s.matches('^[0-9]{20}$') && int(s) >= 1 && int(s) <= 9007199254740991; }
+    function sealed(b, maxPlain) { return b is bytes && b.size() >= 33 && b.size() <= maxPlain + 33; }
+    function exactly(m, ks) { return m.keys().hasAll(ks) && m.keys().hasOnly(ks); }
+    function onlyChanged(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
+    function hlcOf(h, d) { return h is string && h.matches('^[0-9a-f]{12}[.][0-9a-f]{4}[.]' + d + '$'); }
+
+    match /config/server {
+      allow get: if signedIn();
+    }
+
+    match /libraries/{l} {
+      allow get: if canRead(l);
+      allow update: if pushesHead() || renamesSelf() || setsMeta();
+      // create, delete, list: function only
+
+      function bumpsV() { return request.resource.data.v == resource.data.v + 1; }
+
+      // Push: stream w.d moves from n-1 to n together with chunk n (the chunk rule checks the other side).
+      function pushesHead() {
+        let w = request.resource.data.w;
+        let before = resource.data.devices;
+        let after = request.resource.data.devices;
+        return canWrite(l)
+          && onlyChanged(['v', 'devices', 'w'])
+          && bumpsV()
+          && w is map && exactly(w, ['d', 's'])
+          && id26(w.d) && seq20(w.s)
+          && after.diff(before).affectedKeys() == [w.d].toSet()
+          && after[w.d] == int(w.s)
+          && int(w.s) == before.get(w.d, 0) + 1
+          && existsAfter(chunkDoc(l, w.d, w.s))
+          && getAfter(deviceDoc(l, w.d)).data.uid == request.auth.uid;
+      }
+
+      // Self rename: the caller's member doc changes its name in the same commit.
+      function renamesSelf() {
+        let me = memberDoc(l, request.auth.uid);
+        return isMember(l)
+          && onlyChanged(['v', 'membersV'])
+          && bumpsV()
+          && request.resource.data.membersV == resource.data.membersV + 1
+          && getAfter(me).data.name != get(me).data.name;
+      }
+
+      // Admin edits the encrypted library name / short name / colour.
+      function setsMeta() {
+        return isAdmin(l)
+          && onlyChanged(['v', 'meta'])
+          && bumpsV()
+          && sealed(request.resource.data.meta, 4096);
+      }
+
+      function chunkOk(c, d, keyGen) {
+        return exactly(c, ['ct', 'gen', 'from', 'to', 'n', 'at'])
+          && sealed(c.ct, 524288)
+          && c.gen is int && c.gen >= 0 && c.gen <= keyGen
+          && hlcOf(c.from, d) && hlcOf(c.to, d) && c.from <= c.to
+          && c.n is int && c.n >= 1 && c.n <= 2000
+          && c.at == request.time;
+      }
+
+      function inviteOk(v) {
+        return exactly(v, ['role', 'secretHash', 'expiresAt', 'createdBy', 'createdAt'])
+          && v.role in ['editor', 'viewer']
+          && v.secretHash is string && v.secretHash.matches('^[0-9a-f]{64}$')
+          && v.createdBy == request.auth.uid
+          && v.createdAt == request.time
+          && v.expiresAt is timestamp
+          && v.expiresAt > request.time
+          && v.expiresAt <= request.time + duration.value(65, 'm');
+      }
+
+      match /members/{u} {
+        allow get, list: if canRead(l);
+        allow update: if signedIn() && request.auth.uid == u
+          && onlyChanged(['name'])
+          && sealed(request.resource.data.name, 1024)
+          && getAfter(libDoc(l)).data.membersV == get(libDoc(l)).data.membersV + 1;
+        // create, delete, role: function only (key handout trusts this)
+      }
+
+      match /keys/{g} {
+        allow read, write: if false;
+      }
+
+      match /invites/{i} {
+        allow get, list, delete: if isAdmin(l);
+        allow create: if isAdmin(l) && id26(i) && inviteOk(request.resource.data);
+        // update: never; redeem: function
+      }
+
+      match /devices/{d} {
+        allow get, list: if canRead(l);
+        allow create: if canWrite(l) && id26(d)
+          && exactly(request.resource.data, ['uid', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && existsAfter(chunkDoc(l, d, '00000000000000000001'));
+        // update (erasedAt), delete: function only
+
+        match /chunks/{s} {
+          allow get, list: if canRead(l);
+          allow create: if canWrite(l) && seq20(s)
+            && getAfter(deviceDoc(l, d)).data.uid == request.auth.uid
+            && getAfter(libDoc(l)).data.w == {'d': d, 's': s}
+            && chunkOk(request.resource.data, d, getAfter(libDoc(l)).data.keyGen);
+          // update, delete: never (append-only)
+        }
+      }
+
+      match /blobs/{b} {
+        allow get: if canRead(l);
+        allow create: if canWrite(l) && b.matches('^[0-9a-f]{64}$')
+          && exactly(request.resource.data, ['ct', 'gen', 'at'])
+          && sealed(request.resource.data.ct, 524288)
+          && request.resource.data.gen is int && request.resource.data.gen >= 0
+          && request.resource.data.gen <= get(libDoc(l)).data.keyGen
+          && request.resource.data.at == request.time;
+        // list, update, delete: never
+      }
+    }
+  }
+}

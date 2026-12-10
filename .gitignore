@@ -1,0 +1,11 @@
+node_modules/
+*.log
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.env
+.env.*
+.DS_Store
+.vs/
+.idea/

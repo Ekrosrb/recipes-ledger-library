@@ -1,0 +1,9 @@
+Recipe Ledger library runbook
+Copyright 2026 Ekrosrb
+
+This product includes test vectors (vectors/) copied from the Recipe Ledger
+app repository. The authors provide them under the Apache License 2.0 here.
+Their origin and commit are recorded in vectors/SOURCE.json.
+
+Third-party packages are devDependencies (tests and tooling only) under their
+own licenses; see package-lock.json.

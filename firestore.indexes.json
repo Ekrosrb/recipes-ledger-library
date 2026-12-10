@@ -1,0 +1,19 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "members",
+      "fieldPath": "uid",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    { "collectionGroup": "chunks", "fieldPath": "ct", "indexes": [] },
+    { "collectionGroup": "blobs", "fieldPath": "ct", "indexes": [] },
+    { "collectionGroup": "libraries", "fieldPath": "meta", "indexes": [] },
+    { "collectionGroup": "libraries", "fieldPath": "devices", "indexes": [] },
+    { "collectionGroup": "members", "fieldPath": "name", "indexes": [] },
+    { "collectionGroup": "keys", "fieldPath": "w", "indexes": [] }
+  ]
+}
