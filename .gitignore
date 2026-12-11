@@ -11,3 +11,8 @@ ui-debug.log
 .vs/
 .idea/
 .secret.local
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

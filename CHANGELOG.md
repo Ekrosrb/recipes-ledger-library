@@ -3,6 +3,29 @@
 Each release lists the API version it serves, the app versions it works with, and the app commit its sample files
 come from.
 
+## [0.4.0] - Unreleased
+api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
+### Added
+- `setup.sh <project-id>`: sets up the storage in your own Google project with one command, in Cloud Shell. It makes the
+  project (if you say so), the Terraform state bucket, everything inside the project (Terraform, `infra/`), the two
+  secrets, the rules, indexes and function, and a one-time creator code. It prints the backup string once, a setup
+  link and QR for the app, and runs a health check. Safe to run again.
+- `setup.sh <project-id> --check` (health check, changes nothing), `--backup` (shows the backup string again) and
+  `--restore` (secrets from a backup string).
+- `update.sh <project-id> <tag>` moves to a released version without touching the secrets. `uninstall.sh <project-id>`
+  deletes the project.
+- Budget alert (`BUDGET_USD`, default 1) and a spend cap (`SPEND_CAP_USD`, default 5, 0 turns it off). The spend cap is a
+  Preview feature that the scripts can't set: setup prints the console steps and `--check` says whether it is set.
+- Old build images in Artifact Registry are deleted after one day.
+- Helper commands in `functions/lib/keys/tool.js`: `new-secret`, `creator-code`, `setup-link`, and `fp` for one plain payload.
+### Changed
+- The function runs as its own service account `rl-api`, not the default compute account.
+- Layout: tests, sample files and development scripts moved to `dev/` (run `npm test` there). TypeScript and the build
+  are in `functions/`, so deploying needs no test tools. `api.json` moved to `functions/`. `.firebaserc` is gone: every
+  command names its project.
+- `check-release` reads the line "Works with app ≥ X (API N)" in the README, and no longer checks a `package.json` version.
+- README is short; the guide for admins is on the website.
+
 ## [0.3.0] - Unreleased
 api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
 ### Added

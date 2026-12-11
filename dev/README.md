@@ -1,0 +1,84 @@
+# Development
+
+For people who change the runbook. If you only want to set up a library, you don't need anything here: see the
+[guide](https://ekros.org/app/recipe-ledger/developers/).
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `test/rules/` | Tests for `firestore.rules`. They run on the local Firestore emulator |
+| `test/functions/` | Tests for the server code in `functions/`. They run on the local Auth, Firestore and Functions emulators |
+| `test/membership/` | Tests for the membership rules and code hashes. No emulator |
+| `test/vectors/` | Tests that read the sample files |
+| `vectors/` | Sample files, so both sides read the same formats. `sync`, `crypto` and `membership` are copied from the app. `keys` is written here |
+| `scripts/` | Update the sample files, seed the emulator, check a release |
+
+## Run the tests
+
+You need Node.js 24 and Java 21 or newer. Run everything from this folder.
+
+```
+cd dev
+npm ci
+npm ci --prefix ../functions
+npm test
+```
+
+`npm test` starts the emulators by itself. You don't need a Google login or a real Firebase project.
+
+To run only part of it:
+
+```
+npm run test:vectors      # sample files, no emulator
+npm run test:membership   # membership rules, no emulator
+npm run test:rules        # rules, on the emulator
+npm run test:functions    # server code, on the emulators
+```
+
+## Run it on your computer
+
+```
+npm run emulators
+```
+
+This starts the Auth, Firestore and Functions emulators for the project `demo-rl`. Point the app at them (Auth 9099,
+Firestore 8080, Functions 5001). To create a library you need a creator code. In a second terminal:
+
+```
+node scripts/seed.mjs creator-code
+```
+
+It prints a code that works once. The script only talks to the emulator and refuses any project that is not `demo-*`.
+
+`npm run emulators` and `npm run test:functions` first write `functions/.secret.local` with test secrets
+(`vectors/keys/v1/secrets.json`). Those keys are public. The function refuses them anywhere but the emulator. The file
+is ignored by git and is never deployed.
+
+## Secrets
+
+The function needs two secrets in the admin's project. `setup.sh` makes them once:
+
+| Secret | What it is |
+|---|---|
+| `RL_KEK` | The key that locks the library keys stored in Firestore. Without it nobody can read a library |
+| `RL_UID_KEY` | The key that turns a Google account into the member id used in libraries |
+
+Each is a short text, `kek1:<version>:<64 hex>` and `uid1:<64 hex>`. Only the function can read them. The formats are
+in `functions/src/keys/secrets.ts` and `vectors/keys/v1/`. `functions/src/keys/tool.ts` is the one helper the scripts
+use to make, check and back up secrets.
+
+## Update the sample files
+
+```
+scripts/pull-vectors.sh <path-to-app-repo> <app-commit-or-tag>
+```
+
+`vectors/SOURCE.json` records which app commit they came from. The script leaves `vectors/keys/` alone.
+To write that folder again after a format change: `KEY_VECTORS_WRITE=1 node scripts/gen-key-vectors.ts`.
+
+## Releases
+
+Releases are tagged `vX.Y.Z` on `main`. `0.x` releases are for development only. `functions/api.json` holds the API
+version the app talks to; it only goes up on a breaking change. `node scripts/check-release.mjs` checks that
+`functions/api.json`, the "Works with app" line in the top README and the top CHANGELOG entry agree.

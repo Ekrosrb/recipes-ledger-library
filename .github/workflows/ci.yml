@@ -9,6 +9,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dev
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -16,7 +19,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
+            dev/package-lock.json
             functions/package-lock.json
       - uses: actions/setup-java@v6
         with:
@@ -25,9 +28,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
-          key: emulators-${{ hashFiles('package-lock.json') }}
+          key: emulators-${{ hashFiles('dev/package-lock.json') }}
       - run: npm ci
-      - run: npm ci --prefix functions
+      - run: npm ci --prefix ../functions
       - run: npm run typecheck
       - run: npm run test:vectors
       - run: npm run test:membership
@@ -35,6 +38,24 @@ jobs:
       - run: npm run test:functions
       - run: npm run test:release
       - run: npm run check:release
+  # No cloud login here: only syntax and format checks of the setup files.
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the Terraform version
+        run: |
+          # shellcheck source=infra/versions.env
+          source infra/versions.env
+          echo "TERRAFORM_VERSION=$TERRAFORM_VERSION" >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - run: shellcheck setup.sh update.sh uninstall.sh infra/lib.sh
+      - run: terraform -chdir=infra fmt -check -recursive
+      - run: terraform -chdir=infra init -backend=false -input=false
+      - run: terraform -chdir=infra validate
   osv:
     runs-on: ubuntu-latest
     steps:
@@ -42,5 +63,6 @@ jobs:
       - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
         with:
           scan-args: |-
-            --lockfile=package-lock.json
+            --lockfile=dev/package-lock.json
             --lockfile=functions/package-lock.json
+            --config=dev/osv-scanner.toml
