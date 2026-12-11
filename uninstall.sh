@@ -78,10 +78,10 @@ TEXT
 
 step_function() {
   local found result=none
-  found=$(gcloud functions list --gen2 --regions="$REGION" --project="$PROJECT" --format='value(name)') ||
+  found=$(gcloud functions list --regions="$REGION" --project="$PROJECT" --format='value(name)') ||
     die "Could not list the functions of $PROJECT."
   if grep -q '/functions/rl$' <<<"$found"; then
-    must "Could not delete the function rl." gcloud functions delete rl --gen2 --region="$REGION" --project="$PROJECT" --quiet
+    must "Could not delete the function rl." gcloud functions delete rl --region="$REGION" --project="$PROJECT" --quiet
     result=deleted
   fi
   step_done "Function rl" "${result/none/already gone}"
