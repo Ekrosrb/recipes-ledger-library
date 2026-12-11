@@ -9,6 +9,10 @@
 # Variables set here are read by the scripts that source this file.
 # shellcheck disable=SC2034
 
+# gcloud must never stop to ask (for example "enable this API and retry?"): its questions can be hidden
+# behind 2>/dev/null and would hang the script. Every answer it needs is given by the scripts.
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
+
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 INFRA="$ROOT/infra"
 # shellcheck source=/dev/null
