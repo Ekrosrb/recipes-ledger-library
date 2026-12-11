@@ -132,7 +132,11 @@ step_terraform_destroy() {
   fi
   install_terraform
   tf_init
-  state=$(tf state list 2>/dev/null) || state=''
+  # A failed read must stop here: an empty list would skip the removal and still say "removed".
+  state=$(tf state list 2>"$LOG") || {
+    tail -n 20 "$LOG" >&2
+    die "Could not read the Terraform state. The lines above say why. Run ./uninstall.sh $PROJECT --keep-project again."
+  }
   if grep -qxF google_firestore_database.default <<<"$state"; then
     must "Could not update the Terraform state." tf state rm google_firestore_database.default
   fi
@@ -143,9 +147,16 @@ step_terraform_destroy() {
     targets+=(-target=google_secret_manager_secret.secret)
   fi
   if grep -qxF google_billing_budget.alert <<<"$state"; then targets+=(-target=google_billing_budget.alert); fi
-  if [ "${#targets[@]}" -gt 0 ]; then
-    must "Terraform could not remove the secrets and the budget." \
-      tf destroy -input=false -auto-approve "${TF_VARS[@]}" -var teardown=true "${targets[@]}"
+  if [ "${#targets[@]}" -eq 0 ]; then
+    step_done "Secrets and budget" "already gone"
+    return 0
+  fi
+  must "Terraform could not remove the secrets and the budget." \
+    tf destroy -input=false -auto-approve "${TF_VARS[@]}" -var teardown=true "${targets[@]}"
+  # Check the result instead of trusting it.
+  state=$(tf state list 2>"$LOG") || die "Could not read the Terraform state after the removal. Run again."
+  if grep -qE '^(google_secret_manager_secret\.secret|google_billing_budget\.alert)' <<<"$state"; then
+    die "Terraform still lists the secrets or the budget. Run ./uninstall.sh $PROJECT --keep-project again."
   fi
   step_done "Secrets and budget" removed
 }

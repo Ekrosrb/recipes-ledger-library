@@ -3,7 +3,7 @@
 Each release lists the API version it serves, the app versions it works with, and the app commit its sample files
 come from.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-11
 api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
 ### Added
 - `setup.sh <project-id>`: sets up the storage in your own Google project with one command, in Cloud Shell. It makes the
@@ -23,6 +23,13 @@ api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + 
   Preview feature that the scripts can't set: setup prints the console steps and `--check` says whether it is set.
 - Old build images in Artifact Registry are deleted after one day.
 - Helper commands in `functions/lib/keys/tool.js`: `new-secret`, `creator-code`, `setup-link`, and `fp` for one plain payload.
+### Fixed (first real run, in Cloud Shell)
+- The Firebase sign-in check no longer fails for an account that has no Firebase projects yet.
+- gcloud can no longer stop the scripts with a hidden question.
+- The deploy gets the function's region, instance limit and full service account address from
+  `functions/.env.<project-id>`.
+- `uninstall.sh --keep-project` uses the current gcloud flags, and stops instead of skipping the secrets and the budget
+  when it can't read the Terraform state.
 ### Changed
 - The function runs as its own service account `rl-api`, not the default compute account.
 - Layout: tests, sample files and development scripts moved to `dev/` (run `npm test` there). TypeScript and the build
