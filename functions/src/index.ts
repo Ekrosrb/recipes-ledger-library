@@ -23,7 +23,8 @@ export const rl = onCall(
     memory: '256MiB',
     timeoutSeconds: 60,
     // Made by infra/main.tf. It has only the roles the function needs; the default compute account has many more.
-    serviceAccount: 'rl-api',
+    // 'name@' is expanded by the Firebase CLI to name@<project-id>.iam.gserviceaccount.com.
+    serviceAccount: 'rl-api@',
     secrets: [RL_KEK],
   },
   async (request) => {
