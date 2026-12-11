@@ -8,6 +8,9 @@ import { dispatch } from './ops.ts';
 // Defaults live here: a functions/.env would never be committed (.gitignore).
 const region = defineString('REGION', { default: 'us-central1' });
 const maxInstances = defineInt('MAX_INSTANCES', { default: 2 });
+// The full email of the account made by infra/main.tf; setup.sh writes it to functions/.env.<project-id>. The CLI
+// needs the full address when it grants the function access to its secret. The default only serves the emulator.
+const serviceAccount = defineString('SERVICE_ACCOUNT', { default: 'rl-api@demo-rl.iam.gserviceaccount.com' });
 // Read from Secret Manager by Cloud Run at each cold start; in the emulator from functions/.secret.local.
 // RL_UID_KEY is bound here once P1.3 uses it.
 const RL_KEK = defineSecret('RL_KEK');
@@ -23,8 +26,7 @@ export const rl = onCall(
     memory: '256MiB',
     timeoutSeconds: 60,
     // Made by infra/main.tf. It has only the roles the function needs; the default compute account has many more.
-    // 'name@' is expanded by the Firebase CLI to name@<project-id>.iam.gserviceaccount.com.
-    serviceAccount: 'rl-api@',
+    serviceAccount,
     secrets: [RL_KEK],
   },
   async (request) => {

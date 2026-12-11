@@ -205,9 +205,11 @@ sync_server_fps() {
 }
 
 # The CLI reads functions/.env.<project-id> for this project only. Git ignores it. Both values are always
-# written: in non-interactive mode the CLI does not fall back to the defaults in functions/src/index.ts.
+# written, with the function's service account: in non-interactive mode the CLI does not fall back to the
+# defaults in functions/src/index.ts.
 write_region_env() {
-  printf 'REGION=%s\nMAX_INSTANCES=%s\n' "$REGION" "$FUNCTION_MAX_INSTANCES" >"$ROOT/functions/.env.$PROJECT"
+  printf 'REGION=%s\nMAX_INSTANCES=%s\nSERVICE_ACCOUNT=%s\n' "$REGION" "$FUNCTION_MAX_INSTANCES" \
+    "rl-api@$PROJECT.iam.gserviceaccount.com" >"$ROOT/functions/.env.$PROJECT"
 }
 
 step_deploy() {
