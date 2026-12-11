@@ -377,7 +377,7 @@ run_backup() {
 
 main() {
   cd "$(dirname "${BASH_SOURCE[0]}")"
-  # shellcheck source=/dev/null
+  # shellcheck source=infra/lib.sh
   source infra/lib.sh
   PROJECT=${1:-}
   MODE=setup

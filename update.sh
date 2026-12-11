@@ -7,7 +7,7 @@ set -euo pipefail
 
 main() {
   cd "$(dirname "${BASH_SOURCE[0]}")"
-  # shellcheck source=/dev/null
+  # shellcheck source=infra/lib.sh
   source infra/lib.sh
   local project=${1:-} tag=${2:-}
   if [ -z "$project" ] || [ -z "$tag" ] || [ "$#" -gt 2 ]; then

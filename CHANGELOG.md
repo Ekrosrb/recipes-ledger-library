@@ -13,7 +13,12 @@ api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + 
 - `setup.sh <project-id> --check` (health check, changes nothing), `--backup` (shows the backup string again) and
   `--restore` (secrets from a backup string).
 - `update.sh <project-id> <tag>` moves to a released version without touching the secrets. `uninstall.sh <project-id>`
-  deletes the project.
+  deletes the project. `uninstall.sh <project-id> --keep-project` removes the function, its build images, the
+  database (all data), the secrets and the budgets. It keeps the project, its billing link, the APIs, the Firebase link,
+  the API key, the Android app, the service account and the Terraform state, so `setup.sh` can run again at once. For a
+  test project you reuse.
+- Terraform variable `teardown` (default false). Only `--keep-project` sets it: it turns off the deletion protection of
+  the two secrets so they can be removed.
 - Budget alert (`BUDGET_USD`, default 1) and a spend cap (`SPEND_CAP_USD`, default 5, 0 turns it off). The spend cap is a
   Preview feature that the scripts can't set: setup prints the console steps and `--check` says whether it is set.
 - Old build images in Artifact Registry are deleted after one day.

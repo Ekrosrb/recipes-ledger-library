@@ -68,6 +68,22 @@ Each is a short text, `kek1:<version>:<64 hex>` and `uid1:<64 hex>`. Only the fu
 in `functions/src/keys/secrets.ts` and `vectors/keys/v1/`. `functions/src/keys/tool.ts` is the one helper the scripts
 use to make, check and back up secrets.
 
+## Test on a project you keep
+
+For a reusable test project, remove the data and the paid parts after each run and keep the project:
+
+```
+./uninstall.sh <project-id> --keep-project
+```
+
+It deletes the function, its build images and buckets, the Firestore database (all data), the two secrets and the
+budgets. It keeps the project, billing, the APIs, the Firebase link, the API key, the Android app, the service account
+and the Terraform state, so a new `./setup.sh <project-id>` has nothing to clash with (deleted API keys, apps and
+accounts stay reserved for about 30 days). It asks you to type the project id, and it is safe to run again: a step
+whose thing is already gone is skipped. The database is only dropped from the Terraform state (`state rm`), so setup
+makes it again. `-var teardown=true` is what lets Terraform delete the protected secrets; setup never sets it. A new
+setup makes new secrets and a new backup string.
+
 ## Update the sample files
 
 ```

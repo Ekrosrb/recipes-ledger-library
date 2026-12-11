@@ -104,13 +104,14 @@ resource "google_firebase_android_app" "recipe_ledger" {
 }
 
 # Two empty containers. The values are made and added by setup.sh, so they are never in this state.
+# Protected from deletion, except in teardown mode (uninstall.sh --keep-project, which removes only these two).
 resource "google_secret_manager_secret" "secret" {
   for_each = local.secrets
 
   project             = var.project
   secret_id           = each.key
   version_destroy_ttl = "2592000s"
-  deletion_protection = true
+  deletion_protection = !var.teardown
 
   replication {
     auto {}

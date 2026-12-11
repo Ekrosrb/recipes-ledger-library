@@ -5,6 +5,7 @@ library lives in a Google project that its admin owns and pays for (expected cos
 
 **In development.** Set up your own library storage with one command: follow the guide at
 https://ekros.org/app/recipe-ledger/developers/ (it starts in Google Cloud Shell: `./setup.sh <project-id>`).
+To clear the data of a test project and keep the project: `./uninstall.sh <project-id> --keep-project`.
 
 Works with app ≥ 2.0.0 (API 1).
 

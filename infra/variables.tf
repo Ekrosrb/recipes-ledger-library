@@ -23,3 +23,9 @@ variable "budget_usd" {
     error_message = "budget_usd must be a whole number of at least 1."
   }
 }
+
+variable "teardown" {
+  description = "Only for uninstall.sh --keep-project. Turns off the deletion protection of the two secrets, so it can remove them."
+  type        = bool
+  default     = false
+}
