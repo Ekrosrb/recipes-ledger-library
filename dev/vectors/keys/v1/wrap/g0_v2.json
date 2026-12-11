@@ -1,0 +1,10 @@
+{
+  "lib": "h4czk2n7wq5yvdr3abcdefghij",
+  "gen": 0,
+  "kekVersion": 2,
+  "kek": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+  "nonce": "030303030303030303030303",
+  "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "aad": "rl1|wrap|2|h4czk2n7wq5yvdr3abcdefghij|0",
+  "w": "0100000002030303030303030303030303764d5caf4313feda6913cd79f22282524b85571ee5abc3f8d759d20f784604b50787716f96baeddb95351681c2f2d695"
+}

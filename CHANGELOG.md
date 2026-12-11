@@ -3,6 +3,46 @@
 Each release lists the API version it serves, the app versions it works with, and the app commit its sample files
 come from.
 
+## [0.4.0] - Unreleased
+api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
+### Added
+- `setup.sh <project-id>`: sets up the storage in your own Google project with one command, in Cloud Shell. It makes the
+  project (if you say so), the Terraform state bucket, everything inside the project (Terraform, `infra/`), the two
+  secrets, the rules, indexes and function, and a one-time creator code. It prints the backup string once, a setup
+  link and QR for the app, and runs a health check. Safe to run again.
+- `setup.sh <project-id> --check` (health check, changes nothing), `--backup` (shows the backup string again) and
+  `--restore` (secrets from a backup string).
+- `update.sh <project-id> <tag>` moves to a released version without touching the secrets. `uninstall.sh <project-id>`
+  deletes the project. `uninstall.sh <project-id> --keep-project` removes the function, its build images, the
+  database (all data), the secrets and the budgets. It keeps the project, its billing link, the APIs, the Firebase link,
+  the API key, the Android app, the service account and the Terraform state, so `setup.sh` can run again at once. For a
+  test project you reuse.
+- Terraform variable `teardown` (default false). Only `--keep-project` sets it: it turns off the deletion protection of
+  the two secrets so they can be removed.
+- Budget alert (`BUDGET_USD`, default 1) and a spend cap (`SPEND_CAP_USD`, default 5, 0 turns it off). The spend cap is a
+  Preview feature that the scripts can't set: setup prints the console steps and `--check` says whether it is set.
+- Old build images in Artifact Registry are deleted after one day.
+- Helper commands in `functions/lib/keys/tool.js`: `new-secret`, `creator-code`, `setup-link`, and `fp` for one plain payload.
+### Changed
+- The function runs as its own service account `rl-api`, not the default compute account.
+- Layout: tests, sample files and development scripts moved to `dev/` (run `npm test` there). TypeScript and the build
+  are in `functions/`, so deploying needs no test tools. `api.json` moved to `functions/`. `.firebaserc` is gone: every
+  command names its project.
+- `check-release` reads the line "Works with app ≥ X (API N)" in the README, and no longer checks a `package.json` version.
+- README is short; the guide for admins is on the website.
+
+## [0.3.0] - Unreleased
+api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
+### Added
+- Op `keys`: a member gets every key of a library. The library keys are stored locked with the secret `RL_KEK`.
+- A key is made when a library is created and after a member is removed or leaves. Removed members never get it.
+- Secret formats, fingerprints and the backup string, with sample files in `vectors/keys/v1`.
+- `scripts/dev/seed.mjs creator-code` for a creator code on the emulator.
+### Changed
+- The function is now one callable, `rl`, with an `op` in the request. It replaces the HTTP function `rlApi`.
+  Errors are Firebase error codes with a `details.code`. A delete that is not finished answers `{"more": true}`.
+- Deleting your data or leaving a library still works when the key secret is missing, as long as no new key is needed.
+
 ## [0.2.0] - Unreleased
 api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
 ### Added

@@ -1,4 +1,4 @@
-// POST /v1/me/delete: leave one library, or erase the caller from every library of the project (spec §4.5).
+// Op meDelete: leave one library, or erase the caller from every library of the project (spec §4.5).
 import { ApiError } from '../errors.ts';
 import { decide } from '../membership.ts';
 import type { Deps } from '../deps.ts';
@@ -26,7 +26,7 @@ interface Outcome {
 /** One library, in its own transaction. Throws SOLE_ADMIN with the library in `libs`. */
 async function leaveOne(deps: Deps, uid: string, lib: string, deadline: number): Promise<Outcome> {
   const db = deps.db;
-  await deps.vault.ready();
+  await deps.vault.warm();
 
   const step = await db.runTransaction(async (tx) => {
     const r = txReader(tx);
@@ -73,10 +73,10 @@ export const meDelete: Handler = async ({ deps, uid, body, deadline }) => {
   const lib = id26(body, 'lib');
   const o = await leaveOne(deps, uid, lib, deadline);
   const row = { lib: o.lib, result: o.result, ...(o.keyGen !== undefined ? { keyGen: o.keyGen } : {}) };
-  return o.done ? { body: { libs: [row] } } : { status: 202, body: { done: false } };
+  return o.done ? { body: { libs: [row] } } : { body: { more: true } };
 };
 
-async function deleteAll(deps: Deps, uid: string, deadline: number): Promise<{ status?: number; body: unknown }> {
+async function deleteAll(deps: Deps, uid: string, deadline: number): Promise<{ body: unknown }> {
   const db = deps.db;
   const libs = await librariesOf(deps, uid);
 
@@ -102,7 +102,7 @@ async function deleteAll(deps: Deps, uid: string, deadline: number): Promise<{ s
     }
   }
   if (racing.length > 0) throw new ApiError('SOLE_ADMIN', racing);
-  if (unfinished) return { status: 202, body: { done: false } };
+  if (unfinished) return { body: { more: true } };
 
   await db.doc(path.creator(uid)).delete();
   await deps.auth.deleteUser(uid);

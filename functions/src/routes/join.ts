@@ -1,4 +1,4 @@
-// POST /v1/join (spec §4.2).
+// Op join (spec §4.2).
 import { timingSafeEqual } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { codeHash, isRole } from '../codes.ts';

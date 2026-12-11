@@ -1,0 +1,121 @@
+[
+  {
+    "kind": "uid",
+    "text": "uid1:a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "ok": {
+      "key": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+    }
+  },
+  {
+    "kind": "uid",
+    "text": "  uid1:a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf\n",
+    "ok": {
+      "key": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+    }
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "ok": {
+      "ring": [
+        {
+          "version": 1,
+          "key": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f\n",
+    "ok": {
+      "ring": [
+        {
+          "version": 1,
+          "key": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:2:c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf,1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "ok": {
+      "ring": [
+        {
+          "version": 2,
+          "key": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf"
+        },
+        {
+          "version": 1,
+          "key": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "uid",
+    "text": "",
+    "error": "EMPTY"
+  },
+  {
+    "kind": "kek",
+    "text": "uid1:a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "error": "PREFIX"
+  },
+  {
+    "kind": "uid",
+    "text": "kek1:1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "error": "PREFIX"
+  },
+  {
+    "kind": "uid",
+    "text": "uid2:a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "error": "PREFIX"
+  },
+  {
+    "kind": "uid",
+    "text": "uid1:A0A1A2A3A4A5A6A7A8A9AAABACADAEAFB0B1B2B3B4B5B6B7B8B9BABBBCBDBEBF",
+    "error": "HEX"
+  },
+  {
+    "kind": "uid",
+    "text": "uid1:a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbe",
+    "error": "LENGTH"
+  },
+  {
+    "kind": "uid",
+    "text": "uid1:a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf00",
+    "error": "LENGTH"
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:0:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "error": "VERSION"
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:01:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "error": "VERSION"
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:2147483648:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "error": "VERSION"
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f,1:c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+    "error": "DUPLICATE"
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f,2:c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf,3:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f,4:c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf,5:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "error": "COUNT"
+  },
+  {
+    "kind": "kek",
+    "text": "kek1:1:808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+    "error": "LENGTH"
+  }
+]

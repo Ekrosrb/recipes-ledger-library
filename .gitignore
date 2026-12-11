@@ -10,3 +10,9 @@ ui-debug.log
 .DS_Store
 .vs/
 .idea/
+.secret.local
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
