@@ -3,6 +3,13 @@
 Each release lists the API version it serves, the app versions it works with, and the app commit its sample files
 come from.
 
+## [0.5.0] - Unreleased
+api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
+### Changed
+- The app's package name is now `org.ekros.recipeledger`. `./update.sh` or `./setup.sh` registers it as a new Android
+  app in your project (the old registration stays and does nothing). The app id changes, so make a new setup link:
+  run `./setup.sh <project-id>` and scan the new QR.
+
 ## [0.4.0] - 2026-12-11
 api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
 ### Added

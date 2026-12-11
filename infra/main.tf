@@ -96,7 +96,7 @@ resource "google_firebase_android_app" "recipe_ledger" {
   provider        = google-beta
   project         = var.project
   display_name    = "Recipe Ledger"
-  package_name    = "io.github.ekrosrb.recipeledger"
+  package_name    = "org.ekros.recipeledger"
   api_key_id      = google_apikeys_key.android.uid
   deletion_policy = "ABANDON"
 
