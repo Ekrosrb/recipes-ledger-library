@@ -20,6 +20,8 @@ source "$INFRA/versions.env"
 
 GUIDE_URL=https://ekros.org/app/recipe-ledger/developers/
 DEFAULT_REGION=us-central1
+# Most function instances at once: caps the cost if the function is ever flooded (health check 7 expects it).
+FUNCTION_MAX_INSTANCES=2
 # The state bucket is always here, whatever region the data uses: Cloud Storage's free amount covers only
 # Standard storage in us-central1, us-east1 and us-west1 (the state holds no family data).
 STATE_LOCATION=us-central1

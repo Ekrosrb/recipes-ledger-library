@@ -204,11 +204,10 @@ sync_server_fps() {
   esac
 }
 
-# The CLI reads functions/.env.<project-id> for this project only. Git ignores it.
+# The CLI reads functions/.env.<project-id> for this project only. Git ignores it. Both values are always
+# written: in non-interactive mode the CLI does not fall back to the defaults in functions/src/index.ts.
 write_region_env() {
-  if [ "$REGION" != "$DEFAULT_REGION" ]; then
-    printf 'REGION=%s\n' "$REGION" >"$ROOT/functions/.env.$PROJECT"
-  fi
+  printf 'REGION=%s\nMAX_INSTANCES=%s\n' "$REGION" "$FUNCTION_MAX_INSTANCES" >"$ROOT/functions/.env.$PROJECT"
 }
 
 step_deploy() {
