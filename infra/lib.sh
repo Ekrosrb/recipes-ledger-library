@@ -157,8 +157,10 @@ choose_firebase() {
   fi
 }
 
+# Only asks whether someone is signed in. Listing projects can fail for other reasons (for example the Firebase
+# terms not accepted yet); those show up later, at the Firebase step, with their own message.
 check_firebase_login() {
-  "${FIREBASE[@]}" projects:list --non-interactive >/dev/null 2>&1 ||
+  "${FIREBASE[@]}" login:list 2>/dev/null | grep -q "Logged in as" ||
     die "Run: firebase login --no-localhost   then run ./setup.sh again."
 }
 
