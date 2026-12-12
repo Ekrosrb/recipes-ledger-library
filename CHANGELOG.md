@@ -17,6 +17,9 @@ api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + 
 - The health check has two more lines: "Health op: all checks ok" (with a one-line summary of the five checks; it asks
   again for up to 2 minutes, because Google can be slow to grant a new permission) and "The session op refuses a bad
   token".
+- Setup turns Firebase Authentication on. Without it Google refuses every sign-in. Terraform turns on the version "with
+  Identity Platform": free up to 50,000 users a month, and it can't be removed again. If Authentication is already on,
+  setup takes it over as it is. One more health check line says whether it is on.
 - `functions/api.json` has the release `version`. `dev/scripts/check-release.mjs` checks it against the CHANGELOG.
 - `tool.js client-ids` prints the two client lines.
 ### Changed
