@@ -293,6 +293,12 @@ gapi() {
   API_BODY=${out%$'\n'*}
 }
 
+# Whether Firebase Authentication is on. API_BODY then holds its settings, with a secret part: never print it.
+auth_is_on() {
+  gapi GET "https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT/config"
+  [ "$API_CODE" = 200 ]
+}
+
 doc_base() {
   printf 'https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents' "$PROJECT"
 }
@@ -484,6 +490,16 @@ call_function() {
   FN_BODY=${out%$'\n'*}
 }
 
+check_auth() {
+  if ! auth_is_on; then
+    check_fail "Firebase Authentication is not on, so nobody can sign in. Run ./setup.sh $PROJECT"
+  elif jq -e '[.signIn.email.enabled, .signIn.phoneNumber.enabled, .signIn.anonymous.enabled] | any(. == true)' <<<"$API_BODY" >/dev/null; then
+    check_warn "Firebase Authentication is on, but also allows email, phone or anonymous sign-in. The app does not use them: turn them off in the Firebase console"
+  else
+    check_ok "Firebase Authentication is on, with no other sign-in method"
+  fi
+}
+
 # The function checks itself: Firestore, both secrets, signing and the sign-in clients. A permission Google
 # has just granted can take a minute or two to arrive, so a bad answer is asked again for up to 2 minutes
 # (6 calls; the function allows 30 a minute).
@@ -621,6 +637,7 @@ run_health_checks() {
   else
     check_fail "Could not read the API key from Terraform"
   fi
+  check_auth
   check_function_answers
   check_health_op
   check_session_refuses

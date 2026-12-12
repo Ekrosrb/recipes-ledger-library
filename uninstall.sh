@@ -68,6 +68,7 @@ Stays (all free, so ./setup.sh can run again at once):
   - the project and its billing link
   - the enabled APIs and the Firebase link
   - the API key rl-android and the Firebase Android app
+  - Firebase Authentication with its user records (a random-looking id and sign-in times; no email, no name)
   - the service account rl-api and its roles
   - the Terraform state bucket gs://$STATE_BUCKET and the state
 

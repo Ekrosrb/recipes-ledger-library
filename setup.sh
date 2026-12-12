@@ -104,9 +104,22 @@ step_terraform() {
   step_done "Terraform $TERRAFORM_VERSION" "$TERRAFORM_RESULT"
 }
 
+# Authentication that was turned on in the console is not in the Terraform state yet. Making it again could fail.
+adopt_auth() {
+  local state
+  if ! auth_is_on; then return 0; fi
+  state=$(tf state list 2>/dev/null) || state=''
+  if grep -qxF google_identity_platform_config.auth <<<"$state"; then return 0; fi
+  tf import -input=false "${TF_VARS[@]}" google_identity_platform_config.auth "$PROJECT" >"$LOG" 2>&1 || {
+    tail -n 20 "$LOG" >&2
+    die "Firebase Authentication is already on in this project, but Terraform could not take it over (see above)."
+  }
+}
+
 step_infra() {
   local summary
   tf_init
+  adopt_auth
   if ! tf_apply; then
     say "        Terraform stopped. Google may still be turning services on. Waiting 60 seconds, then trying once more."
     sleep 60

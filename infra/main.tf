@@ -69,7 +69,15 @@ resource "google_firestore_database" "default" {
   depends_on = [google_project_service.api, google_firebase_project.this]
 }
 
-# Sign-in uses custom tokens made by the function. No Identity Platform upgrade: only the two APIs above.
+# Turns Firebase Authentication on; without it Google refuses every sign-in. Terraform turns on the version "with
+# Identity Platform": free up to 50,000 users a month, and it can't be removed again. No sign-in method is set here:
+# the app signs in with custom tokens made by the function, and those need none.
+# If Authentication is already on, setup.sh takes it over as it is.
+resource "google_identity_platform_config" "auth" {
+  project = var.project
+
+  depends_on = [google_project_service.api, google_firebase_project.this]
+}
 
 # The key goes in the setup QR, so it is public by design. It is limited to the APIs the app needs.
 # Not tied to an Android package or SHA-1, so debug builds and other signing keys work.
