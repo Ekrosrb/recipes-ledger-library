@@ -12,7 +12,7 @@ describe('errors', () => {
         'MEMBER_GONE not-found', 'API_UNSUPPORTED unimplemented', 'LAST_ADMIN failed-precondition', 'SOLE_ADMIN failed-precondition',
         'LIBRARY_EXISTS already-exists', 'INVITE_INVALID failed-precondition', 'CREATOR_CODE_INVALID failed-precondition',
         'BUSY resource-exhausted', 'INTERNAL internal', 'UNAVAILABLE unavailable', 'NOT_CONFIGURED failed-precondition',
-        'KEY_UNAVAILABLE failed-precondition',
+        'KEY_UNAVAILABLE failed-precondition', 'TOKEN_INVALID unauthenticated', 'TOKEN_STALE unauthenticated', 'WRONG_CLIENT failed-precondition',
       ],
     );
   });

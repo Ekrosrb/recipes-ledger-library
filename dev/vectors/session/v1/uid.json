@@ -1,0 +1,26 @@
+{
+  "note": "TEST ONLY. uid = first 26 characters of lowercase base32 (a-z, 2-7, no padding) of HMAC-SHA256(uidKey, UTF-8(\"rl-uid-v1|\" + sub)). uidKey is the published test uid key in keys/v1/secrets.json.",
+  "uidKey": "keys/v1/secrets.json#uidKey",
+  "cases": [
+    {
+      "sub": "1",
+      "uid": "q6m4iujibvkaprxo6inghaizzk"
+    },
+    {
+      "sub": "110169484474386276334",
+      "uid": "5askohqdwqdc3izu2zb3jt5cbw"
+    },
+    {
+      "sub": "dev-0123456789abcdef",
+      "uid": "dmnxbxgrw5jdd3g26lzxjrsnbd"
+    },
+    {
+      "sub": "ünï-subject-日本語",
+      "uid": "64javnqkirq6p7nmkwltrvubiy"
+    },
+    {
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "uid": "u4hxw7kexkyfxsjr4zrkory4jr"
+    }
+  ]
+}

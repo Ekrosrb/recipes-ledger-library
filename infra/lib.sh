@@ -475,6 +475,57 @@ check_function_answers() {
   fi
 }
 
+# POST {"data":{...}} to the function. Sets FN_CODE and FN_BODY; returns 1 when it can't be reached.
+call_function() {
+  local out
+  out=$(curl -sS -w $'\n%{http_code}' -X POST -H 'Content-Type: application/json' -d "$1" \
+    "https://$REGION-$PROJECT.cloudfunctions.net/rl") || return 1
+  FN_CODE=${out##*$'\n'}
+  FN_BODY=${out%$'\n'*}
+}
+
+# The function checks itself: Firestore, both secrets, signing and the sign-in clients. A permission Google
+# has just granted can take a minute or two to arrive, so a bad answer is asked again for up to 2 minutes
+# (6 calls; the function allows 30 a minute).
+check_health_op() {
+  local try summary
+  for try in 1 2 3 4 5 6; do
+    FN_BODY=''
+    call_function '{"data":{"op":"health"}}' || FN_BODY=''
+    summary=$(jq -r '(.result.checks // empty) | "health: firestore \(.firestore) · uid key \(.uidKey) · kek \(.kek) · signing \(.signing) · clients \(.clients)"' <<<"$FN_BODY" 2>/dev/null) || summary=''
+    if jq -e '(.result.checks // {}) | (length == 5) and (to_entries | all(.value == "ok"))' <<<"$FN_BODY" >/dev/null 2>&1; then
+      check_ok "Health op: all checks ok"
+      say "              $summary"
+      return 0
+    fi
+    if [ "$try" -lt 6 ]; then
+      if [ "$try" = 1 ]; then say "        Waiting up to 2 minutes: Google can be slow to grant a new permission."; fi
+      sleep 20
+    fi
+  done
+  check_fail "Health op: not all checks ok. Run ./setup.sh $PROJECT --check again in a few minutes; if it stays, run ./setup.sh $PROJECT."
+  if [ -n "$summary" ]; then say "              $summary"; fi
+}
+
+# A made-up token that has the shape of an ID token (three parts, over 100 characters) and says it is signed
+# with HS256. The function takes only RS256 from Google, so it must answer TOKEN_INVALID and never a token.
+JUNK_ID_TOKEN=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJybC1zZXR1cC1jaGVjayIsInN1YiI6InJsLXNldHVwLWNoZWNrIn0.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+check_session_refuses() {
+  local body got
+  body=$(jq -n --arg t "$JUNK_ID_TOKEN" '{data: {op: "session", idToken: $t, salt: "AAAAAAAAAAAAAAAAAAAAAA"}}')
+  call_function "$body" || {
+    check_fail "Could not reach the function"
+    return 0
+  }
+  got=$(jq -r 'if .result.token then "a token" else (.error.details.code // "no error code") end' <<<"$FN_BODY" 2>/dev/null) || got="no JSON"
+  if [ "$got" = TOKEN_INVALID ]; then
+    check_ok "The session op refuses a bad token"
+  else
+    check_fail "The session op did not refuse a bad token as expected (got: $got, HTTP $FN_CODE)"
+  fi
+}
+
 check_function_settings() {
   local json
   json=$(gcloud run services describe rl --region="$REGION" --project="$PROJECT" --format=json 2>/dev/null) || {
@@ -571,6 +622,8 @@ run_health_checks() {
     check_fail "Could not read the API key from Terraform"
   fi
   check_function_answers
+  check_health_op
+  check_session_refuses
   check_function_settings
   check_keys
   check_budget

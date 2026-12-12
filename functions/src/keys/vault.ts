@@ -3,6 +3,7 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 import { ApiError, toApiError } from '../errors.ts';
+import { FirestoreConfig, type ServerConfig } from './config.ts';
 import { kekFp, parseKekRing, type KekEntry } from './secrets.ts';
 import { unwrapKey, UnwrapError, wrapKey } from './wrap.ts';
 
@@ -23,6 +24,8 @@ export interface KeyVault {
 
 export interface KekVaultOptions {
   db: Firestore;
+  /** The reader of config/server. Default: its own, so a vault alone reads it once. Share one to read it once for all guards. */
+  config?: ServerConfig;
   now: () => Date;
   random: (n: number) => Uint8Array;
   /** The text of the secret RL_KEK, read when first needed. */
@@ -42,12 +45,14 @@ type Guard = 'ok' | 'unchecked' | 'mismatch';
 
 export class KekVault implements KeyVault {
   readonly #o: KekVaultOptions;
+  readonly #config: ServerConfig;
   #loaded: Loaded | undefined;
   #guard: Guard | undefined;
   #guarding: Promise<Guard> | undefined;
 
   constructor(o: KekVaultOptions) {
     this.#o = o;
+    this.#config = o.config ?? new FirestoreConfig(o.db);
   }
 
   #load(): Loaded {
@@ -86,8 +91,7 @@ export class KekVault implements KeyVault {
     if (this.#guard) return Promise.resolve(this.#guard);
     this.#guarding ??= (async () => {
       try {
-        const snap = await this.#o.db.doc('config/server').get();
-        const stored = snap.exists ? snap.get('kekFp') : undefined;
+        const stored = (await this.#config.read()).kekFp;
         const g: Guard = stored === undefined ? 'unchecked' : stored === kekFp(ring[0]!) ? 'ok' : 'mismatch';
         if (g === 'mismatch') this.#o.log({ event: 'kek', reason: 'mismatch' });
         this.#guard = g;

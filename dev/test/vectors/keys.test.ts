@@ -11,6 +11,7 @@ import {
 } from '../../../functions/src/keys/secrets.ts';
 import { codeHash, newCreatorCode } from '../../../functions/src/codes.ts';
 import { run } from '../../../functions/src/keys/tool.ts';
+import { DEFAULT_ANDROID_CLIENT_IDS, DEFAULT_WEB_CLIENT_ID } from '../../../functions/src/session/clients.ts';
 import { KekVault } from '../../../functions/src/keys/vault.ts';
 import { UnwrapError, unwrapKey, wrapKey } from '../../../functions/src/keys/wrap.ts';
 import { DIR, generate } from '../../scripts/gen-key-vectors.ts';
@@ -246,6 +247,38 @@ describe('U7 tool.ts', () => {
     }
   });
 
+  it('client-ids: the two lines of the defaults, or of the environment', () => {
+    const lines = (stdout: string) => stdout.trimEnd().split('\n');
+    const r = run('client-ids', '', undefined, {});
+    strictEqual(r.code, 0);
+    eq(lines(r.stdout), [`WEB_CLIENT_ID=${DEFAULT_WEB_CLIENT_ID}`, `ANDROID_CLIENT_IDS=${DEFAULT_ANDROID_CLIENT_IDS}`]);
+    const mine = run('client-ids', '', undefined, {
+      RL_WEB_CLIENT_ID: '12-web1.apps.googleusercontent.com',
+      RL_ANDROID_CLIENT_IDS: ' 12-and1.apps.googleusercontent.com , 12-and2.apps.googleusercontent.com ',
+    });
+    eq(lines(mine.stdout), ['WEB_CLIENT_ID=12-web1.apps.googleusercontent.com', 'ANDROID_CLIENT_IDS=12-and1.apps.googleusercontent.com,12-and2.apps.googleusercontent.com']);
+    eq(lines(run('client-ids', '', undefined, { RL_WEB_CLIENT_ID: '12-web1.apps.googleusercontent.com' }).stdout)[1], `ANDROID_CLIENT_IDS=${DEFAULT_ANDROID_CLIENT_IDS}`);
+  });
+
+  it('client-ids: a malformed value is exit 5 with a plain message and nothing on stdout', () => {
+    const good = '12-and1.apps.googleusercontent.com';
+    const cases: Array<[Record<string, string>, string]> = [
+      [{ RL_WEB_CLIENT_ID: 'not a client id' }, 'RL_WEB_CLIENT_ID'],
+      [{ RL_WEB_CLIENT_ID: '' }, 'RL_WEB_CLIENT_ID'],
+      [{ RL_ANDROID_CLIENT_IDS: '' }, 'RL_ANDROID_CLIENT_IDS'],
+      [{ RL_ANDROID_CLIENT_IDS: `${good},oops` }, 'RL_ANDROID_CLIENT_IDS'],
+      [{ RL_ANDROID_CLIENT_IDS: `${good},` }, 'RL_ANDROID_CLIENT_IDS'],
+      [{ RL_ANDROID_CLIENT_IDS: Array.from({ length: 6 }, () => good).join(',') }, 'RL_ANDROID_CLIENT_IDS'],
+    ];
+    for (const [env, name] of cases) {
+      const r = run('client-ids', '', undefined, env);
+      strictEqual(r.code, 5, JSON.stringify(env));
+      strictEqual(r.stdout, '');
+      ok(r.stderr.startsWith(name) && r.stderr.endsWith('\n'), r.stderr);
+      ok(!r.stderr.includes('oops'));
+    }
+  });
+
   it('malformed input: exit 3, the reason only, nothing of the input', () => {
     const secret = `uid1:${'ab'.repeat(31)}ZZ`;
     for (const [cmd, input] of [['fp', JSON.stringify({ uid: secret })], ['backup-encode', JSON.stringify({ uid: secret, kek: S.kekPayloadV1 })], ['backup-decode', 'RLB1-ABCDE']] as const) {
@@ -292,6 +325,14 @@ describe('U7 tool.ts', () => {
     strictEqual(fail.stderr.toString(), 'malformed: HEX\n');
     const none = spawnSync(process.execPath, [tool], { input: '' });
     strictEqual(none.status, 1);
+    const ids = spawnSync(process.execPath, [tool, 'client-ids'], { env: { ...process.env, RL_WEB_CLIENT_ID: 'x' } });
+    strictEqual(ids.status, 5);
+    strictEqual(ids.stdout.toString(), '');
+    const env = { ...process.env };
+    delete env['RL_WEB_CLIENT_ID'];
+    delete env['RL_ANDROID_CLIENT_IDS'];
+    const plain = execFileSync(process.execPath, [tool, 'client-ids'], { env }).toString();
+    strictEqual(plain, `WEB_CLIENT_ID=${DEFAULT_WEB_CLIENT_ID}\nANDROID_CLIENT_IDS=${DEFAULT_ANDROID_CLIENT_IDS}\n`);
   });
 });
 

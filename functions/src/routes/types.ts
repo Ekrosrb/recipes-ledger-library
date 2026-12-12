@@ -13,6 +13,8 @@ export interface Ctx {
 
 export interface Result {
   body: unknown;
+  /** The uid to tag the log line with, for an op that works out the caller itself. */
+  actor?: string;
 }
 
 export type Handler = (ctx: Ctx) => Promise<Result>;

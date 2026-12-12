@@ -11,10 +11,14 @@
 //   backup-decode    <- RLB1-...           -> {"uid", "kek"}
 //   check-wraps      <- {"kek", "wraps": [{"lib", "gen", "kekVersion", "w": base64}]}
 //                    -> {"ok": n, "failed": n, "reasons": {reason: n}}
+//   client-ids       -> WEB_CLIENT_ID=... and ANDROID_CLIENT_IDS=... (two lines; the defaults of
+//                       session/clients.ts, or RL_WEB_CLIENT_ID / RL_ANDROID_CLIENT_IDS from the environment)
 //
-// Exit codes: 0 ok, 1 usage, 3 a secret or the backup string is malformed (reason on stderr), 4 check-wraps found a bad wrap.
+// Exit codes: 0 ok, 1 usage, 3 a secret or the backup string is malformed (reason on stderr), 4 check-wraps found a bad wrap,
+// 5 a client id given in the environment is malformed.
 import { pathToFileURL } from 'node:url';
 import { codeHash, newCreatorCode } from '../codes.ts';
+import { DEFAULT_ANDROID_CLIENT_IDS, DEFAULT_WEB_CLIENT_ID, MAX_ANDROID_CLIENTS, parseClients } from '../session/clients.ts';
 import {
   decodeBackup,
   encodeBackup,
@@ -35,13 +39,14 @@ export interface ToolResult {
   stderr: string;
 }
 
-const COMMANDS = ['new-secrets', 'new-secret', 'fp', 'creator-code', 'setup-link', 'backup-encode', 'backup-decode', 'check-wraps'];
+const COMMANDS = ['new-secrets', 'new-secret', 'fp', 'creator-code', 'setup-link', 'backup-encode', 'backup-decode', 'check-wraps', 'client-ids'];
 // Commands that read nothing from stdin.
-const NO_INPUT = ['new-secrets', 'new-secret', 'creator-code'];
+const NO_INPUT = ['new-secrets', 'new-secret', 'creator-code', 'client-ids'];
 
 const LINK_BASE = 'https://ekros.org/app/recipe-ledger/j#rl1.';
 
 class UsageError extends Error {}
+class ClientIdError extends Error {}
 
 function obj(stdin: string): Record<string, unknown> {
   let v: unknown;
@@ -60,7 +65,7 @@ const str = (o: Record<string, unknown>, k: string): string => {
   return v;
 };
 
-export function run(command: string | undefined, stdin: string, arg?: string): ToolResult {
+export function run(command: string | undefined, stdin: string, arg?: string, env: NodeJS.ProcessEnv = process.env): ToolResult {
   try {
     switch (command) {
       case 'new-secrets':
@@ -98,11 +103,14 @@ export function run(command: string | undefined, stdin: string, arg?: string): T
       }
       case 'check-wraps':
         return checkWraps(obj(stdin));
+      case 'client-ids':
+        return clientIds(env);
       default:
         throw new UsageError(`commands: ${COMMANDS.join(', ')}`);
     }
   } catch (e) {
     if (e instanceof SecretError) return { code: 3, stdout: '', stderr: `malformed: ${e.reason}\n` };
+    if (e instanceof ClientIdError) return { code: 5, stdout: '', stderr: `${e.message}\n` };
     if (e instanceof UsageError) return { code: 1, stdout: '', stderr: `usage: ${e.message}\n` };
     return { code: 1, stdout: '', stderr: 'failed\n' };
   }
@@ -125,6 +133,21 @@ function setupLink(o: Record<string, unknown>): string {
     out[k] = v;
   }
   return LINK_BASE + Buffer.from(JSON.stringify(out), 'utf8').toString('base64url');
+}
+
+// The accepted Google sign-in clients, as the two lines setup.sh writes into functions/.env.<project-id>.
+function clientIds(env: NodeJS.ProcessEnv): ToolResult {
+  const web = env['RL_WEB_CLIENT_ID'] ?? DEFAULT_WEB_CLIENT_ID;
+  const android = env['RL_ANDROID_CLIENT_IDS'] ?? DEFAULT_ANDROID_CLIENT_IDS;
+  const shape = '<digits>-<letters and digits>.apps.googleusercontent.com';
+  if (!parseClients(web, DEFAULT_ANDROID_CLIENT_IDS)) {
+    throw new ClientIdError(`RL_WEB_CLIENT_ID is not a Google client id (expected ${shape})`);
+  }
+  const clients = parseClients(web, android);
+  if (!clients) {
+    throw new ClientIdError(`RL_ANDROID_CLIENT_IDS must be 1 to ${MAX_ANDROID_CLIENTS} client ids (${shape}), separated by commas`);
+  }
+  return ok(`WEB_CLIENT_ID=${clients.web}\nANDROID_CLIENT_IDS=${clients.android.join(',')}`);
 }
 
 const ok = (out: string): ToolResult => ({ code: 0, stdout: out + '\n', stderr: '' });

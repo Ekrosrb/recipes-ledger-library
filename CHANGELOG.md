@@ -4,7 +4,21 @@ Each release lists the API version it serves, the app versions it works with, an
 come from.
 
 ## [0.5.0] - Unreleased
-api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 @ app 3bbb67d
+api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 + session/v1 @ app fe31d01
+### Added
+- Sign-in without a password: the new function ops `session` and `health`, which need no sign-in. `session` turns a
+  Google ID token from the Recipe Ledger app into a Firebase sign-in for a member id that is only known inside your
+  project. `health` reports whether Firestore, both secrets, signing and the sign-in clients work (an answer is kept
+  for 10 minutes when all is well, 30 seconds when not). Neither op returns a secret, an email or a name.
+- The function now uses the secret `RL_UID_KEY`. An existing project gets it bound by `./update.sh`; no new secret is made.
+- It accepts the sign-in clients of the Recipe Ledger app (`WEB_CLIENT_ID`, `ANDROID_CLIENT_IDS`). `setup.sh` writes
+  both into `functions/.env.<project-id>`. A fork of the app with its own Google clients sets `RL_WEB_CLIENT_ID` and
+  `RL_ANDROID_CLIENT_IDS` (comma list) before it runs `setup.sh`. A bad value stops setup with a message.
+- The health check has two more lines: "Health op: all checks ok" (with a one-line summary of the five checks; it asks
+  again for up to 2 minutes, because Google can be slow to grant a new permission) and "The session op refuses a bad
+  token".
+- `functions/api.json` has the release `version`. `dev/scripts/check-release.mjs` checks it against the CHANGELOG.
+- `tool.js client-ids` prints the two client lines.
 ### Changed
 - The app's package name is now `org.ekros.recipeledger`. `./update.sh` or `./setup.sh` registers it as a new Android
   app in your project (the old registration stays and does nothing). The app id changes, so make a new setup link:
