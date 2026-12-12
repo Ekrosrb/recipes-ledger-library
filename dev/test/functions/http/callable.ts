@@ -36,13 +36,14 @@ export interface Client {
 const apps: FirebaseApp[] = [];
 let n = 0;
 
-/** `as`: a uid to sign in with a custom token, 'anonymous', or null for no sign-in. */
-export async function client(as: string | null): Promise<Client> {
+/** `as`: a uid to sign in with a custom token, 'anonymous', {token: a custom token the function made}, or null for no sign-in. */
+export async function client(as: string | { token: string } | null): Promise<Client> {
   const app = initializeApp({ projectId: 'demo-rl', apiKey: 'fake-api-key' }, `t${n++}`);
   apps.push(app);
   const auth = getAuth(app);
   connectAuthEmulator(auth, `http://${AUTH}`, { disableWarnings: true });
   if (as === 'anonymous') await signInAnonymously(auth);
+  else if (typeof as === 'object' && as !== null) await signInWithCustomToken(auth, as.token);
   else if (as !== null) await signInWithCustomToken(auth, customToken(as));
   const fns = getFunctions(app, 'us-central1');
   connectFunctionsEmulator(fns, FN_HOST, Number(FN_PORT));

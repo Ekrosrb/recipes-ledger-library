@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Release consistency checks.
-//   check-release.mjs                    functions/api.json = README "Works with app" line = CHANGELOG top entry
+//   check-release.mjs                    functions/api.json (api range and version) = README "Works with app" line = CHANGELOG top entry
 //   check-release.mjs --tag vX.Y.Z       + tag format, CHANGELOG section, tag on main
 //                                        (--skip-main: skip the "on main" check, for local runs)
+//                                        vX.Y.Z-rc.N uses the section of X.Y.Z, which may still be Unreleased
 //   check-release.mjs --notes vX.Y.Z     print the CHANGELOG section of the tag (release notes)
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TAG = /^v(\d+)\.(\d+)\.(\d+)(-rc\.\d+)?$/;
+const RC = /-rc\.\d+$/;
+const versionOf = (tag) => tag.slice(1).replace(RC, '');
 const read = (root, f) => readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n');
 const range = (s) => {
   const m = /^(\d+)(?:\s*[–-]\s*(\d+))?/.exec(s.trim());
@@ -30,13 +33,15 @@ export function check(root, { tag, skipMain = false } = {}) {
   const errors = [];
   const api = JSON.parse(read(root, 'functions/api.json'));
   const top = entries(read(root, 'CHANGELOG.md'))[0];
-  const version = tag ? tag.slice(1) : top?.version;
+  const version = tag ? versionOf(tag) : top?.version;
 
   const m = /^api (\d+) \(serves (\d+)[–-](\d+)\)/m.exec(top?.body ?? '');
   if (!m) errors.push('CHANGELOG top entry has no "api N (serves A–B)" line');
   else if (+m[2] !== api.min || +m[3] !== api.max || +m[1] !== api.max) {
     errors.push(`CHANGELOG api line (${m[0]}) differs from api.json ${JSON.stringify(api)}`);
   }
+
+  if (api.version !== top?.version) errors.push(`api.json version is ${JSON.stringify(api.version)}, CHANGELOG top entry is [${top?.version}]`);
 
   const line = read(root, 'README.md').split('\n').find((l) => l.includes('Works with app'));
   const served = line && /\(API (\d+(?:\s*[–-]\s*\d+)?)\)/.exec(line);
@@ -49,7 +54,7 @@ export function check(root, { tag, skipMain = false } = {}) {
   if (!tag) return errors;
   if (!TAG.test(tag)) errors.push(`tag "${tag}" is not vMAJOR.MINOR.PATCH[-rc.N]`);
   if (top?.version !== version) errors.push(`CHANGELOG top entry is [${top?.version}], expected [${version}]`);
-  if (top?.date === 'Unreleased') errors.push('CHANGELOG top entry is still marked Unreleased');
+  if (top?.date === 'Unreleased' && !RC.test(tag)) errors.push('CHANGELOG top entry is still marked Unreleased');
   if (!skipMain) {
     try {
       execFileSync('git', ['merge-base', '--is-ancestor', tag, 'origin/main'], { cwd: root, stdio: 'pipe' });
@@ -61,8 +66,8 @@ export function check(root, { tag, skipMain = false } = {}) {
 }
 
 export function notes(root, tag) {
-  const e = entries(read(root, 'CHANGELOG.md')).find((x) => x.version === tag.slice(1));
-  if (!e) throw new Error(`CHANGELOG has no section [${tag.slice(1)}]`);
+  const e = entries(read(root, 'CHANGELOG.md')).find((x) => x.version === versionOf(tag));
+  if (!e) throw new Error(`CHANGELOG has no section [${versionOf(tag)}]`);
   return e.body + '\n';
 }
 

@@ -9,11 +9,16 @@ import { collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type F
 import { Timestamp, type DocumentReference, type Firestore } from '../../../functions/testing/admin.ts';
 import { codeHash } from '../../../functions/src/codes.ts';
 import { realDeps, type Deps } from '../../../functions/src/deps.ts';
+import { FirestoreConfig } from '../../../functions/src/keys/config.ts';
 import { RPC, type ErrorCode } from '../../../functions/src/errors.ts';
 import { parseKekRing } from '../../../functions/src/keys/secrets.ts';
 import { KekVault } from '../../../functions/src/keys/vault.ts';
 import { unwrapKey, wrapKey } from '../../../functions/src/keys/wrap.ts';
 import { dispatch } from '../../../functions/src/ops.ts';
+import { DEFAULT_ANDROID_CLIENT_IDS, DEFAULT_WEB_CLIENT_ID } from '../../../functions/src/session/clients.ts';
+import { EmulatorGoogleVerifier, RsaGoogleVerifier } from '../../../functions/src/session/google.ts';
+import { newLimits } from '../../../functions/src/session/limiter.ts';
+import { ConfiguredUidKey } from '../../../functions/src/session/uid.ts';
 import { bytesN, DEV, INVITE, L, L2, P, ROOT, UID, pad26 } from '../rules/seed.ts';
 
 export { bytesN, DEV, INVITE, L, L2, P, UID, pad26 };
@@ -37,7 +42,15 @@ export const CODE = pad26('code');
 
 // ---- deps ----
 
-const base = realDeps({ projectId: PROJECT });
+// The function process of the emulator accepts unsigned Google tokens on a demo project; so do these deps.
+const noCerts = new RsaGoogleVerifier({ get: async () => { throw new Error('no certificates in tests'); } });
+const base = realDeps({
+  projectId: PROJECT,
+  allowTestKeys: true,
+  webClientId: () => DEFAULT_WEB_CLIENT_ID,
+  androidClientIds: () => DEFAULT_ANDROID_CLIENT_IDS,
+  google: new EmulatorGoogleVerifier(noCerts, { FUNCTIONS_EMULATOR: 'true' }, PROJECT),
+});
 export const db: Firestore = base.db;
 
 export interface TestDeps extends Deps {
@@ -49,10 +62,12 @@ const SECRETS = JSON.parse(readFileSync(join(ROOT, 'vectors', 'keys', 'v1', 'sec
   kekPayloadV1: string;
   kekPayloadRing: string;
   uidKeyFp: string;
+  uidPayload: string;
   kekFp: Record<string, string>;
 };
 export const KEK_PAYLOAD = SECRETS.kekPayloadV1;
 export const KEK_RING_PAYLOAD = SECRETS.kekPayloadRing;
+export const UID_KEY_PAYLOAD = SECRETS.uidPayload;
 export const TEST_FP = { uidKeyFp: SECRETS.uidKeyFp, kekFp: SECRETS.kekFp['1']! };
 const RING = parseKekRing(KEK_PAYLOAD);
 
@@ -62,11 +77,17 @@ export function testVault(d: Deps, payload: string | undefined): KekVault {
   });
 }
 
-/** `kek`: the text of RL_KEK for this call; undefined = the secret is missing. */
-export function makeDeps(over: Partial<Deps> = {}, o: { kek?: string | undefined } = { kek: KEK_PAYLOAD }): TestDeps {
+/** `kek`, `uidKey`: the text of RL_KEK and RL_UID_KEY for this call; undefined = the secret is missing. */
+export function makeDeps(over: Partial<Deps> = {}, o: { kek?: string | undefined; uidKey?: string | undefined } = { kek: KEK_PAYLOAD }): TestDeps {
   const logs: Array<Record<string, unknown>> = [];
-  const d: TestDeps = { ...base, log: (line) => logs.push(line), logs, ...over };
+  const d: TestDeps = { ...base, limits: newLimits(), log: (line) => logs.push(line), logs, ...over };
   if (!over.vault) d.vault = testVault(d, o.kek);
+  if (!over.uidKey) {
+    d.config = new FirestoreConfig(d.db);
+    d.uidKey = new ConfiguredUidKey({
+      config: d.config, payload: () => ('uidKey' in o ? o.uidKey : UID_KEY_PAYLOAD), allowTestKeys: true, log: (l) => d.log(l),
+    });
+  }
   return d;
 }
 
@@ -101,7 +122,7 @@ export interface Res {
 const LEGACY: Record<ErrorCode, number> = {
   BAD_REQUEST: 400, UNAUTHENTICATED: 401, NOT_MEMBER: 403, NOT_ALLOWED: 403, MEMBER_GONE: 404, API_UNSUPPORTED: 404,
   LAST_ADMIN: 409, SOLE_ADMIN: 409, LIBRARY_EXISTS: 409, INVITE_INVALID: 410, CREATOR_CODE_INVALID: 410, BUSY: 429,
-  INTERNAL: 500, UNAVAILABLE: 503, NOT_CONFIGURED: 503, KEY_UNAVAILABLE: 503,
+  INTERNAL: 500, UNAVAILABLE: 503, NOT_CONFIGURED: 503, KEY_UNAVAILABLE: 503, TOKEN_INVALID: 401, TOKEN_STALE: 401, WRONG_CLIENT: 412,
 };
 export { RPC };
 

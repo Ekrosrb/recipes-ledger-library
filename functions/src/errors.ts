@@ -17,6 +17,9 @@ export const RPC = {
   UNAVAILABLE: 'unavailable',
   NOT_CONFIGURED: 'failed-precondition',
   KEY_UNAVAILABLE: 'failed-precondition',
+  TOKEN_INVALID: 'unauthenticated',
+  TOKEN_STALE: 'unauthenticated',
+  WRONG_CLIENT: 'failed-precondition',
 } as const;
 
 export type ErrorCode = keyof typeof RPC;
@@ -26,12 +29,15 @@ export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly rpc: RpcCode;
   readonly libs?: string[];
+  /** One word for the log line. Never sent to the client. */
+  readonly reason?: string;
 
-  constructor(code: ErrorCode, libs?: string[]) {
+  constructor(code: ErrorCode, libs?: string[], reason?: string) {
     super(code);
     this.code = code;
     this.rpc = RPC[code];
     if (libs) this.libs = libs;
+    if (reason) this.reason = reason;
   }
 
   /** What the client gets in `details`. */

@@ -112,7 +112,7 @@ export const kekFp = (e: KekEntry): string => `${e.version}:${fp16(e.key, `rl1|f
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const PREFIX = 'RLB1';
 
-function base32(b: Uint8Array): string {
+export function base32(b: Uint8Array): string {
   let out = '';
   let acc = 0;
   let bits = 0;

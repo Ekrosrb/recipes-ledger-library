@@ -12,6 +12,7 @@
 #   BUDGET_USD=1       budget alert in dollars (an alert only; it does not stop spending)
 #   SPEND_CAP_USD=5    spend cap in dollars; 0 turns the spend cap off
 #   REGION=...         skip the region question (ignored when the project already has its database)
+#   RL_WEB_CLIENT_ID, RL_ANDROID_CLIENT_IDS   your own Google sign-in clients, for a fork of the app (otherwise the Recipe Ledger app's)
 set -euo pipefail
 
 usage() {
@@ -204,12 +205,20 @@ sync_server_fps() {
   esac
 }
 
-# The CLI reads functions/.env.<project-id> for this project only. Git ignores it. Both values are always
+# The CLI reads functions/.env.<project-id> for this project only. Git ignores it. All values are always
 # written, with the function's service account: in non-interactive mode the CLI does not fall back to the
-# defaults in functions/src/index.ts.
+# defaults in functions/src/index.ts. The sign-in clients are the app's, or yours: RL_WEB_CLIENT_ID and
+# RL_ANDROID_CLIENT_IDS (comma list) replace them.
 write_region_env() {
-  printf 'REGION=%s\nMAX_INSTANCES=%s\nSERVICE_ACCOUNT=%s\n' "$REGION" "$FUNCTION_MAX_INSTANCES" \
-    "rl-api@$PROJECT.iam.gserviceaccount.com" >"$ROOT/functions/.env.$PROJECT"
+  local clients
+  build_tool
+  clients=$(tool client-ids) || die "The sign-in client ids are not valid (see above). Fix RL_WEB_CLIENT_ID / RL_ANDROID_CLIENT_IDS, or unset them."
+  [[ $clients == WEB_CLIENT_ID=*$'\n'ANDROID_CLIENT_IDS=* ]] || die "Could not read the sign-in client ids."
+  {
+    printf 'REGION=%s\nMAX_INSTANCES=%s\nSERVICE_ACCOUNT=%s\n' "$REGION" "$FUNCTION_MAX_INSTANCES" \
+      "rl-api@$PROJECT.iam.gserviceaccount.com"
+    printf '%s\n' "$clients"
+  } >"$ROOT/functions/.env.$PROJECT"
 }
 
 step_deploy() {

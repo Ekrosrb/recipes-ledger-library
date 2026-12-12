@@ -10,8 +10,9 @@ For people who change the runbook. If you only want to set up a library, you don
 | `test/rules/` | Tests for `firestore.rules`. They run on the local Firestore emulator |
 | `test/functions/` | Tests for the server code in `functions/`. They run on the local Auth, Firestore and Functions emulators |
 | `test/membership/` | Tests for the membership rules and code hashes. No emulator |
+| `test/session/` | Tests for sign-in (`session` and `health`): token checks with local test keys, uid, limits. No emulator |
 | `test/vectors/` | Tests that read the sample files |
-| `vectors/` | Sample files, so both sides read the same formats. `sync`, `crypto` and `membership` are copied from the app. `keys` is written here |
+| `vectors/` | Sample files, so both sides read the same formats. `sync`, `crypto`, `membership` and `session/v1/nonce.json` are copied from the app. `keys` is written here, and so is `session/v1/uid.json` |
 | `scripts/` | Update the sample files, seed the emulator, check a release |
 
 ## Run the tests
@@ -26,12 +27,14 @@ npm test
 ```
 
 `npm test` starts the emulators by itself. You don't need a Google login or a real Firebase project.
+On a slow machine set `FUNCTIONS_DISCOVERY_TIMEOUT=90` (seconds), or the Functions emulator can give up while it starts.
 
 To run only part of it:
 
 ```
 npm run test:vectors      # sample files, no emulator
 npm run test:membership   # membership rules, no emulator
+npm run test:session      # sign-in checks, no emulator
 npm run test:rules        # rules, on the emulator
 npm run test:functions    # server code, on the emulators
 ```
@@ -90,11 +93,13 @@ setup makes new secrets and a new backup string.
 scripts/pull-vectors.sh <path-to-app-repo> <app-commit-or-tag>
 ```
 
-`vectors/SOURCE.json` records which app commit they came from. The script leaves `vectors/keys/` alone.
+`vectors/SOURCE.json` records which app commit they came from. The script leaves `vectors/keys/` and
+`vectors/session/v1/uid.json` alone. The app commit must contain `session/v1/nonce.json`, or nothing is changed.
 To write that folder again after a format change: `KEY_VECTORS_WRITE=1 node scripts/gen-key-vectors.ts`.
 
 ## Releases
 
 Releases are tagged `vX.Y.Z` on `main`. `0.x` releases are for development only. `functions/api.json` holds the API
-version the app talks to; it only goes up on a breaking change. `node scripts/check-release.mjs` checks that
-`functions/api.json`, the "Works with app" line in the top README and the top CHANGELOG entry agree.
+version the app talks to; it only goes up on a breaking change. Its `version` is the release.
+`node scripts/check-release.mjs` checks that `functions/api.json` (API range and `version`), the "Works with app"
+line in the top README and the top CHANGELOG entry agree.

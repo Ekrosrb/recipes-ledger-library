@@ -34,6 +34,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:vectors
       - run: npm run test:membership
+      - run: npm run test:session
       - run: npm run test:rules
       - run: npm run test:functions
       - run: npm run test:release

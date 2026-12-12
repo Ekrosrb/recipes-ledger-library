@@ -7,12 +7,18 @@ ref=${2:?usage: pull-vectors.sh <app-checkout> <ref>}
 root=$(cd "$(dirname "$0")/.." && pwd)
 src=formats/src/test/resources
 domainSrc=domain/src/test/resources
+remoteSrc=remote/src/test/resources
 commit=$(git -C "$app" rev-parse --verify "$ref^{commit}")
 
-# dev/vectors/keys/ is authored in this repo (scripts/gen-key-vectors.ts): leave it alone
-rm -rf "$root/vectors/sync" "$root/vectors/crypto" "$root/vectors/membership"
-mkdir -p "$root/vectors"
-git -C "$app" archive "$commit" "$src/sync/v1" "$src/crypto/v1" "$domainSrc/membership/v1" | tar -x -C "$root/vectors" --strip-components=4
+# dev/vectors/keys/ and vectors/session/v1/uid.json are authored in this repo: leave them alone.
+# Nothing is deleted until everything has been read from the app commit.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git -C "$app" archive "$commit" "$src/sync/v1" "$src/crypto/v1" "$domainSrc/membership/v1" "$remoteSrc/session/v1/nonce.json" |
+  tar -x -C "$tmp" --strip-components=4
+rm -rf "$root/vectors/sync" "$root/vectors/crypto" "$root/vectors/membership" "$root/vectors/session/v1/nonce.json"
+mkdir -p "$root/vectors/session/v1"
+cp -R "$tmp"/. "$root/vectors/"
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 cat > "$root/vectors/SOURCE.json" <<JSON
 {
@@ -23,7 +29,8 @@ cat > "$root/vectors/SOURCE.json" <<JSON
   "manifests": {
     "sync": "$(sha "$root/vectors/sync/v1/manifest.json")",
     "crypto": "$(sha "$root/vectors/crypto/v1/manifest.json")",
-    "membership": "$(sha "$root/vectors/membership/v1/manifest.json")"
+    "membership": "$(sha "$root/vectors/membership/v1/manifest.json")",
+    "session": "$(sha "$root/vectors/session/v1/nonce.json")"
   }
 }
 JSON
