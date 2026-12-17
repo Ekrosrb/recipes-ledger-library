@@ -2,6 +2,7 @@
 import { ApiError } from '../errors.ts';
 import { decide } from '../membership.ts';
 import type { Deps } from '../deps.ts';
+import { dropAccountIfAlone } from '../store/account.ts';
 import { runDeleter } from '../store/deleter.ts';
 import {
   applyMembership,
@@ -72,8 +73,15 @@ export const meDelete: Handler = async ({ deps, uid, body, deadline }) => {
   }
   const lib = id26(body, 'lib');
   const o = await leaveOne(deps, uid, lib, deadline);
-  const row = { lib: o.lib, result: o.result, ...(o.keyGen !== undefined ? { keyGen: o.keyGen } : {}) };
-  return o.done ? { body: { libs: [row] } } : { body: { more: true } };
+  if (!o.done) return { body: { more: true } };
+  const account = o.result === 'notMember' ? undefined : await dropAccountIfAlone(deps, uid);
+  const row = {
+    lib: o.lib,
+    result: o.result,
+    ...(o.keyGen !== undefined ? { keyGen: o.keyGen } : {}),
+    ...(account ? { account } : {}),
+  };
+  return { body: { libs: [row] } };
 };
 
 async function deleteAll(deps: Deps, uid: string, deadline: number): Promise<{ body: unknown }> {

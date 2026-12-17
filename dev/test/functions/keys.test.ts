@@ -259,7 +259,7 @@ describe('Rotation (E14)', () => {
 
   it('RT3 E leaves with "delete my data": same as a removal', async () => {
     const r = await call('meDelete', { lib: L }, { as: U.E });
-    eq(r.body, { libs: [{ lib: L, result: 'left', keyGen: 2 }] });
+    eq(r.body, { libs: [{ lib: L, result: 'left', keyGen: 2, account: 'deleted' }] });
     eq(await keyDocs(), ['0', '1', '2']);
     eq(await keysOf(U.A).then(gens), [0, 1, 2]);
     refused(await keysOf(U.E), 'permission-denied', 'NOT_MEMBER');
@@ -320,7 +320,7 @@ describe('Rotation (E14)', () => {
     strictEqual((await call('role', { lib: L, member: U.E, role: 'viewer' }, { as: U.A, deps: d() })).status, 200);
     eq((await call('meDelete', { lib: L }, { as: U.N, deps: d() })).body, { libs: [{ lib: L, result: 'notMember' }] });
     eq((await remove(U.A, U.N, d())).body, { member: U.N, removed: false, keyGen: 1 });
-    eq((await call('meDelete', { lib: L2 }, { as: U.N, deps: d() })).body, { libs: [{ lib: L2, result: 'deleted' }] });
+    eq((await call('meDelete', { lib: L2 }, { as: U.N, deps: d() })).body, { libs: [{ lib: L2, result: 'deleted', account: 'deleted' }] });
     eq(await tree(L2), []);
     strictEqual((await call('deleteLibrary', { lib: L }, { as: U.A, deps: d() })).status, 200);
     eq(await tree(), []);

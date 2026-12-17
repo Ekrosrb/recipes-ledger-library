@@ -3,10 +3,11 @@ import { deepStrictEqual as eq, ok, strictEqual } from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Timestamp } from '../../../functions/testing/admin.ts';
 import {
-  allowed, call, clearAll, clientDb, data, db, DEV, doc, errorOf, getDoc, getDocs, collection, has, headOf, keyDocs, L, makeDeps,
-  members, P, pushTo, reseed, seed, setDoc, tree, U,
+  allowed, authUserExists, call, clearAll, clientDb, data, db, DEV, doc, errorOf, getDoc, getDocs, collection, has, headOf, keyDocs, L, makeDeps,
+  makeLib, members, P, pad26, pushTo, reseed, seed, setCreator, setDoc, tree, U,
 } from './support.ts';
 import { inviteData } from '../rules/seed.ts';
+import { googleToken } from './google.ts';
 
 reseed({ a2: true });
 
@@ -76,7 +77,7 @@ describe('Remove', () => {
   it('M1 admin removes an editor: member gone, devices erased, invites gone, new key', async () => {
     const r = await remove(U.A, U.E);
     strictEqual(r.status, 200);
-    eq(r.body, { member: U.E, removed: true, keyGen: 2 });
+    eq(r.body, { member: U.E, removed: true, keyGen: 2, account: 'deleted' });
     ok(!(await has(P.member(U.E))));
     const dev = await data(P.device(DEV.e));
     strictEqual(dev?.['uid'], U.E);
@@ -167,7 +168,7 @@ describe('X3 retry inside remove', () => {
     const r = await call('remove', { lib: L, member: U.E }, { as: U.A, deps });
     strictEqual(r.status, 200);
     strictEqual(runs, 2);
-    eq(r.body, { member: U.E, removed: true, keyGen: 2 });
+    eq(r.body, { member: U.E, removed: true, keyGen: 2, account: 'deleted' });
     eq(await keyDocs(), ['0', '1', '2']);
     eq(await headOf().then((h) => [h.v, h.membersV, h.keyGen]), [6, 4, 2]);
   });
@@ -186,3 +187,67 @@ describe('X3 retry inside remove', () => {
     eq(await keyDocs(), ['0', '1']);
   });
 });
+
+describe('Remove and the Auth record (D40 Q15)', () => {
+  it('M9 nothing is left: the Auth user is deleted', async () => {
+    ok(await authUserExists(U.E));
+    const r = await remove(U.A, U.E);
+    eq(r.body, { member: U.E, removed: true, keyGen: 2, account: 'deleted' });
+    ok(!(await authUserExists(U.E)));
+  });
+
+  it('M10 a member of another library of the storage: kept', async () => {
+    await makeLib(pad26('x1'), { [U.A]: 'admin', [U.E]: 'viewer' });
+    const r = await remove(U.A, U.E);
+    eq(r.body, { member: U.E, removed: true, keyGen: 2, account: 'kept' });
+    ok(await authUserExists(U.E));
+  });
+
+  it('M11 a creator: kept', async () => {
+    await setCreator(U.E);
+    const r = await remove(U.A, U.E);
+    eq(r.body, { member: U.E, removed: true, keyGen: 2, account: 'kept' });
+    ok(await authUserExists(U.E));
+  });
+
+  it('M12 the same call again: removed false, no account field', async () => {
+    await remove(U.A, U.E);
+    const r = await remove(U.A, U.E);
+    eq(r.body, { member: U.E, removed: false, keyGen: 2 });
+    ok(!(await authUserExists(U.E)));
+  });
+
+  it('M13 the Auth user is already gone: still deleted, no error', async () => {
+    await call('meDelete', { all: true }, { as: U.E });
+    ok(!(await authUserExists(U.E)));
+    await db.doc(P.member(U.E)).set({ uid: U.E, role: 'editor', name: null, joinedAt: Timestamp.now() });
+    const r = await remove(U.A, U.E);
+    strictEqual((r.body as { account: string }).account, 'deleted');
+  });
+
+  it('U6 a re-invite after the account went: signing in again gives the same uid', async () => {
+    const g = googleToken();
+    const first = await call('session', { idToken: g.idToken, salt: g.salt }, { as: null });
+    const { token, uid } = first.body as { token: string; uid: string };
+    await signIn(token);
+    ok(await authUserExists(uid));
+    await db.doc(P.member(uid)).set({ uid, role: 'editor', name: null, joinedAt: Timestamp.now() });
+    eq((await remove(U.A, uid)).body, { member: uid, removed: true, keyGen: 2, account: 'deleted' });
+    ok(!(await authUserExists(uid)));
+    const again = await call('session', { idToken: g.idToken, salt: g.salt }, { as: null });
+    strictEqual((again.body as { uid: string }).uid, uid);
+    strictEqual(await signIn((again.body as { token: string }).token), uid);
+    ok(await authUserExists(uid));
+  });
+});
+
+async function signIn(token: string): Promise<string> {
+  const r = await fetch(`http://${process.env['FIREBASE_AUTH_EMULATOR_HOST']}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=demo`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token, returnSecureToken: true }),
+  });
+  if (!r.ok) throw new Error(`signInWithCustomToken: ${r.status}`);
+  const { idToken } = (await r.json()) as { idToken: string };
+  return (JSON.parse(Buffer.from(idToken.split('.')[1]!, 'base64url').toString('utf8')) as { user_id: string }).user_id;
+}
