@@ -296,18 +296,32 @@ wait_for_saved() {
   done
 }
 
+# qrencode draws the QR code. Cloud Shell does not have it and forgets installed packages, so it is added when needed.
+have_qrencode() {
+  if command -v qrencode >/dev/null 2>&1; then return 0; fi
+  if [ "${CLOUD_SHELL:-}" != true ]; then return 1; fi
+  { sudo -n apt-get update -qq && sudo -n apt-get install -y -qq qrencode; } </dev/null >"$LOG" 2>&1 || return 1
+  command -v qrencode >/dev/null 2>&1
+}
+
 show_app_link() {
   local link
   link=$(printf '{"p":"%s","k":"%s","r":"%s","a":"%s","c":"%s"}' "$PROJECT" "$API_KEY" "$REGION" "$APP_ID" "$CREATOR_CODE" | tool setup-link) ||
     die "Could not make the setup link."
   say ""
   say "=== For the Recipe Ledger app ==="
-  if command -v qrencode >/dev/null 2>&1; then
+  if have_qrencode; then
     printf '%s' "$link" | qrencode -t ANSIUTF8
+    say "$link"
+    say "Scan the code in the app: Settings › Shared libraries › Set up my storage. Or copy the whole link and use"
+    say "Paste a link there."
+  else
+    say "$link"
+    say "Copy the whole link to your phone, then in the app: Settings › Shared libraries › Paste a link."
+    say "(To get a QR code here, install qrencode and run ./setup.sh again.)"
   fi
-  say "$link"
-  say "Scan it in the app: Shared libraries › Set up my storage. It holds the project id, region, app id, a public API"
-  say "key and a one-time creator code (valid 7 days). Run ./setup.sh again for a new code."
+  say "It holds the project id, region, app id, a public API key and a one-time creator code (valid 7 days)."
+  say "Don't share it. Run ./setup.sh again for a new code."
 }
 
 finish() {
