@@ -35,9 +35,9 @@ describe('Callable `rl` through the Functions emulator', () => {
     eq(good(await C['cy']!.call('join', { lib: NEW_LIB, invite: pad26('invb'), secret: SECRET })), { lib: NEW_LIB, role: 'viewer', keyGen: 0, joined: true });
 
     eq(good(await C['ann']!.call('role', { lib: NEW_LIB, member: 'uid-bob', role: 'viewer' })), { member: 'uid-bob', role: 'viewer', changed: true });
-    eq(good(await C['ann']!.call('remove', { lib: NEW_LIB, member: 'uid-cy' })), { member: 'uid-cy', removed: true, keyGen: 1 });
+    eq(good(await C['ann']!.call('remove', { lib: NEW_LIB, member: 'uid-cy' })), { member: 'uid-cy', removed: true, keyGen: 1, account: 'deleted' });
     ok(await has(P.key(1, NEW_LIB)));
-    eq(good(await C['bob']!.call('meDelete', { lib: NEW_LIB })), { libs: [{ lib: NEW_LIB, result: 'left', keyGen: 2 }] });
+    eq(good(await C['bob']!.call('meDelete', { lib: NEW_LIB })), { libs: [{ lib: NEW_LIB, result: 'left', keyGen: 2, account: 'deleted' }] });
     eq(good(await C['ann']!.call('deleteLibrary', { lib: NEW_LIB })), { done: true });
     eq(await tree(NEW_LIB), []);
     eq(good(await C['ann']!.call('meDelete', { all: true })), { libs: [], account: 'deleted' });

@@ -18,13 +18,40 @@ describe('Delete my data', () => {
   it('D1 an editor leaves: erased like a removal, result left', async () => {
     const r = await leave(U.E);
     strictEqual(r.status, 200);
-    eq(r.body, { libs: [{ lib: L, result: 'left', keyGen: 2 }] });
+    eq(r.body, { libs: [{ lib: L, result: 'left', keyGen: 2, account: 'deleted' }] });
     ok(!(await has(P.member(U.E))));
     ok((await data(P.device(DEV.e)))?.['erasedAt'] instanceof Timestamp);
     strictEqual((await data(P.device(DEV.e)))?.['uid'], U.E);
     ok(!(await has(P.invite(pad26('einvite')))));
     eq(await keyDocs(), ['0', '1', '2']);
     ok((await has(P.chunk(DEV.e, 1))));
+  });
+
+  it('D1b leave with nothing left: the Auth user is gone; a repeat is notMember', async () => {
+    ok(await authUserExists(U.E));
+    strictEqual((await leave(U.E)).status, 200);
+    ok(!(await authUserExists(U.E)));
+    eq((await leave(U.E)).body, { libs: [{ lib: L, result: 'notMember' }] });
+  });
+
+  it('D1c leave while in another library of the storage: kept', async () => {
+    await makeLib(pad26('x2'), { [U.A]: 'admin', [U.E]: 'viewer' });
+    eq((await leave(U.E)).body, { libs: [{ lib: L, result: 'left', keyGen: 2, account: 'kept' }] });
+    ok(await authUserExists(U.E));
+    eq((await leave(U.E, pad26('x2'))).body, { libs: [{ lib: pad26('x2'), result: 'left', keyGen: 1, account: 'deleted' }] });
+    ok(!(await authUserExists(U.E)));
+  });
+
+  it('D1d leave as a creator: kept', async () => {
+    await setCreator(U.E);
+    eq((await leave(U.E)).body, { libs: [{ lib: L, result: 'left', keyGen: 2, account: 'kept' }] });
+    ok(await authUserExists(U.E));
+  });
+
+  it('D3b the only member of a library leaves and is in another: library deleted, account kept', async () => {
+    await makeLib(pad26('x3'), { [U.E]: 'admin' });
+    eq((await leave(U.E, pad26('x3'))).body, { libs: [{ lib: pad26('x3'), result: 'deleted', account: 'kept' }] });
+    ok(await authUserExists(U.E));
   });
 
   it('D2 the only admin with other members: SOLE_ADMIN, nothing changed', async () => {
@@ -46,7 +73,7 @@ describe('Delete my data', () => {
   it('D3 the only member leaves: the library is deleted', async () => {
     const r = await leave(U.N, L2);
     strictEqual(r.status, 200);
-    eq(r.body, { libs: [{ lib: L2, result: 'deleted' }] });
+    eq(r.body, { libs: [{ lib: L2, result: 'deleted', account: 'deleted' }] });
     eq(await tree(L2), []);
   });
 
