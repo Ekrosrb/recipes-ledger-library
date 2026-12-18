@@ -1,5 +1,6 @@
-// Op meDelete: leave one library, or erase the caller from every library of the project (spec §4.5).
+// Ops meDelete (leave one library, or erase the caller from every library of the project; spec §4.5) and mine (the caller's libraries).
 import { ApiError } from '../errors.ts';
+import { isRole } from '../codes.ts';
 import { decide } from '../membership.ts';
 import type { Deps } from '../deps.ts';
 import { dropAccountIfAlone } from '../store/account.ts';
@@ -116,3 +117,21 @@ async function deleteAll(deps: Deps, uid: string, deadline: number): Promise<{ b
   await deps.auth.deleteUser(uid);
   return { body: { libs: rows, account: 'deleted' } };
 }
+
+/** The libraries the caller is a member of, sorted by id: `{libs: [{lib, role}]}`. No names, no keys, nobody else. */
+export const mine: Handler = async ({ deps, uid }) => {
+  const db = deps.db;
+  const found = await db.collectionGroup('members').where('uid', '==', uid).get();
+  const rows: Array<{ lib: string; role: string; head: ReturnType<typeof db.doc> }> = [];
+  for (const d of found.docs) {
+    const head = d.ref.parent.parent;
+    const role = d.get('role');
+    if (head && head.parent.id === 'libraries' && isRole(role)) rows.push({ lib: head.id, role, head });
+  }
+  const heads = rows.length > 0 ? await db.getAll(...rows.map((r) => r.head)) : [];
+  const libs = rows
+    .filter((_, i) => heads[i]?.exists && !heads[i].get('deleting'))
+    .map(({ lib, role }) => ({ lib, role }))
+    .sort((a, b) => (a.lib < b.lib ? -1 : a.lib > b.lib ? 1 : 0));
+  return { body: { libs } };
+};

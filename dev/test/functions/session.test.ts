@@ -110,7 +110,7 @@ describe('session on the emulators', () => {
   });
 
   it('S9 the other ops still refuse a caller who has no sign-in', async () => {
-    for (const op of ['create', 'join', 'role', 'remove', 'meDelete', 'deleteLibrary', 'keys']) {
+    for (const op of ['create', 'join', 'role', 'remove', 'meDelete', 'deleteLibrary', 'keys', 'mine']) {
       const r = await call(op, {}, { as: null });
       strictEqual(r.rpc, 'unauthenticated', op);
     }

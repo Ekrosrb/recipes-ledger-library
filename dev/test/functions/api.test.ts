@@ -49,8 +49,8 @@ describe('A3 unknown ops', () => {
       strictEqual(errorOf(r).code, 'API_UNSUPPORTED');
     }
   });
-  it('the table: six ops of the membership code plus keys need a sign-in; session and health do not', () => {
-    deepStrictEqual(Object.keys(OPS).sort(), ['create', 'deleteLibrary', 'health', 'join', 'keys', 'meDelete', 'remove', 'role', 'session']);
+  it('the table: the ops of the membership code plus keys and mine need a sign-in; session and health do not', () => {
+    deepStrictEqual(Object.keys(OPS).sort(), ['create', 'deleteLibrary', 'health', 'join', 'keys', 'meDelete', 'mine', 'remove', 'role', 'session']);
     for (const [name, op] of Object.entries(OPS)) strictEqual(op.auth, name === 'session' || name === 'health' ? 'none' : 'user', name);
   });
 });

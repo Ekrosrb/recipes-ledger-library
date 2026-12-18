@@ -6,7 +6,7 @@ import type { Deps } from './deps.ts';
 import { ApiError, toApiError } from './errors.ts';
 import { join } from './routes/join.ts';
 import { create, remove as deleteLibrary } from './routes/libraries.ts';
-import { meDelete } from './routes/me.ts';
+import { meDelete, mine } from './routes/me.ts';
 import { keys } from './routes/keys.ts';
 import { remove as removeMember, role } from './routes/members.ts';
 import type { Handler } from './routes/types.ts';
@@ -36,6 +36,7 @@ export const OPS: Record<string, Op> = {
   meDelete: { auth: 'user', handler: meDelete },
   deleteLibrary: { auth: 'user', handler: deleteLibrary },
   keys: { auth: 'user', handler: keys },
+  mine: { auth: 'user', handler: mine },
   session: { auth: 'none', handler: session },
   health: { auth: 'none', handler: health },
 };
