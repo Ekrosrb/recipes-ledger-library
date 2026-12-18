@@ -37,7 +37,7 @@ describe('health through the Functions emulator', () => {
 
   it('SH3 the ops that need a sign-in still do', async () => {
     const c = await client(null);
-    for (const op of ['create', 'join', 'role', 'remove', 'meDelete', 'deleteLibrary', 'keys']) {
+    for (const op of ['create', 'join', 'role', 'remove', 'meDelete', 'deleteLibrary', 'keys', 'mine']) {
       const a = await c.call(op, {});
       ok(!a.ok);
       strictEqual(a.code, 'unauthenticated', op);

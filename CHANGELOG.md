@@ -23,6 +23,7 @@ api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + 
 - Setup always shows the setup link as a QR code in Cloud Shell. Before, `qrencode` was missing there and only the link came.
 - `functions/api.json` has the release `version`. `dev/scripts/check-release.mjs` checks it against the CHANGELOG.
 - `tool.js client-ids` prints the two client lines.
+- Op `mine`: a signed-in person gets the libraries they are a member of, `{libs: [{lib, role}]}`, sorted by id. A library that is being deleted is left out. No names, no keys, nobody else. The app uses it to find a person's libraries again after a restore. `api` stays 1.
 - When a person is removed from a library, or leaves it, and is in no other library of the project and is not a creator, their sign-in record is deleted too. The reply of `remove` and `meDelete` says `account`: `deleted` or `kept`.
 ### Changed
 - The app's package name is now `org.ekros.recipeledger`. `./update.sh` or `./setup.sh` registers it as a new Android
