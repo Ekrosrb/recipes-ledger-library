@@ -21,8 +21,8 @@ describe('health', () => {
     deepStrictEqual(h.checks, { firestore: 'ok', uidKey: 'ok', kek: 'ok', signing: 'ok', clients: 'ok' });
     strictEqual(h.at, new Date(NOW).toISOString());
   });
-  it('api.json names version 0.5.0', () => {
-    strictEqual(api.version, '0.5.0');
+  it('api.json names version 1.0.0', () => {
+    strictEqual(api.version, '1.0.0');
   });
   it('needs no sign-in, and writes one line with the op and ms only', async () => {
     const d = fakeDeps();

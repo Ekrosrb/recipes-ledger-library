@@ -12,7 +12,7 @@ days. There is no bounty.
 
 ## What is secret
 
-Each admin's project holds two secrets, `RL_KEK` and `RL_UID_KEY`, and a **backup string** that contains both.
+Each storage owner's project holds two secrets, `RL_KEK` and `RL_UID_KEY`, and a **backup string** that contains both.
 `setup.sh` shows the backup string once, when it makes the secrets (and again with `--backup`). Keep it in a password
 manager. Never paste it in an issue, a chat or a log. The scripts make the secrets on your machine, pass them to Secret
 Manager through pipes, and never put them in command arguments, files or Terraform state. The API key in the setup link
