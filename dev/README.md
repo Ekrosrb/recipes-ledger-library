@@ -60,7 +60,7 @@ is ignored by git and is never deployed.
 
 ## Secrets
 
-The function needs two secrets in the admin's project. `setup.sh` makes them once:
+The function needs two secrets in the storage owner's project. `setup.sh` makes them once:
 
 | Secret | What it is |
 |---|---|

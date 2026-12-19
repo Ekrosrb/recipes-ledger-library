@@ -3,8 +3,15 @@
 Each release lists the API version it serves, the app versions it works with, and the app commit its sample files
 come from.
 
-## [0.5.0] - Unreleased
-api 1 (serves 1–1) · app ≥ 2.0.0 (development builds) · vectors sync/v1 + crypto/v1 + membership/v1 + session/v1 @ app fe31d01
+## [1.0.0] - 2026-12-19
+api 1 (serves 1–1) · app ≥ 2.0.0 · vectors sync/v1 + crypto/v1 + membership/v1 + session/v1 @ app fe31d01
+
+First release for everyone. It has everything from the `v0.5.0-rc` test versions.
+
+All 1.x versions work with app 2.0.0 and newer. An update from one 1.x version to a later one needs no new setup link, no
+new secrets and no manual step, and the backup string stays valid. A change that breaks this will be version 2.0.0.
+
+Coming from 0.4.0: run `./update.sh <project-id> v1.0.0`, then `./setup.sh <project-id>` once, and scan the new QR.
 ### Added
 - Sign-in without a password: the new function ops `session` and `health`, which need no sign-in. `session` turns a
   Google ID token from the Recipe Ledger app into a Firebase sign-in for a member id that is only known inside your
