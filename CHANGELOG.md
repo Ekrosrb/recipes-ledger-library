@@ -3,7 +3,7 @@
 Each release lists the API version it serves, the app versions it works with, and the app commit its sample files
 come from.
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-19
 api 1 (serves 1–1) · app ≥ 2.0.0 · vectors sync/v1 + crypto/v1 + membership/v1 + session/v1 @ app fe31d01
 
 First release for everyone. It has everything from the `v0.5.0-rc` test versions.
