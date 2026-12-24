@@ -10,8 +10,8 @@
     "node": "24"
   },
   "dependencies": {
-    "firebase-admin": "14.6.0",
-    "firebase-functions": "7.4.0",
+    "firebase-admin": "14.7.0",
+    "firebase-functions": "7.4.1",
     "google-auth-library": "11.4.1"
   },
   "scripts": {
@@ -19,6 +19,6 @@
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
